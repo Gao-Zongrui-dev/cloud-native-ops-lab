@@ -99,6 +99,7 @@
 - 用户执行 `deploy-app-on-kind.yml`，修正 Namespace 先后顺序后成功。Deployment rollout 完成，Pod 为 `1/1 Running`，ClusterIP Service `cloud-ops-lab` 暴露 `8000/TCP`；结果为 `ok=11 changed=3 unreachable=0 failed=0`。Service port-forward、版本升级和回滚尚未验证。
 - 用户通过 node1 的 `kubectl port-forward` 验证 Service，`/health` 返回 HTTP 200。将 Deployment 的 `APP_VERSION` 从 `dev` 更新为 `v2` 后 rollout 成功，`/version` 返回 `v2`；执行 `kubectl rollout undo` 后再次 rollout 成功，重新建立 port-forward 后 `/version` 恢复 `dev`。滚动更新替换 Pod 时旧 port-forward 出现 `lost connection to pod`，重新建立转发即可恢复，这是端口转发会话绑定旧 Pod 的预期现象。P3 单节点 Kubernetes 应用验证完成。
 - 新增 `.github/workflows/ci.yml`，在 GitHub 托管运行器上执行 Python 源码编译、Docker 镜像构建、容器启动和 `/`、`/health`、`/version` 冒烟验证；尚未创建 GitHub 远端或推送，因此 CI 尚未取得远端运行结果。
+- 用户推送 CI 分支触发修正提交后，GitHub Actions `Application CI` 在 `master` 分支运行成功，耗时约 25 秒。远端首次验证通过 Python 编译、Docker 构建、容器启动和三个接口冒烟测试。
 
 ## 2026-11-28：FastAPI 应用准备
 

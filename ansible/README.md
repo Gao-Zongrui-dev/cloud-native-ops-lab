@@ -63,4 +63,10 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/deploy-app-on-kind.yml
 ```
 
+`playbooks/expose-app-on-nodeport.yml` 会创建独立的 `cloud-ops-lab-nodeport` Service，使用固定 TCP 30080 入口。它保留现有 ClusterIP Service 不变，并在 node1 上通过 kind 节点容器地址请求 `/health`，用于低资源环境下的入口路径验证：
+
+```bash
+ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/expose-app-on-nodeport.yml
+```
+
 `playbooks/deploy-healthcheck.yml` 部署项目自有的只读巡检脚本，检查受控节点的根分区、内存、负载、关键服务和 SELinux 状态。输出中提示注意时脚本返回非零；默认磁盘使用率阈值为 80%，可以通过脚本的第一个参数调整。脚本和部署流程尚未在实验环境验证。

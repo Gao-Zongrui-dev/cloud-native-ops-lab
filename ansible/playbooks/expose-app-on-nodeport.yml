@@ -1,0 +1,75 @@
+---
+- name: Expose the project application through a Kubernetes NodePort
+  hosts: managed
+  gather_facts: false
+  become: false
+
+  vars:
+    manifest_dir: /home/ops/cloud-ops-lab/k8s
+    nodeport_manifest: service-nodeport.yml
+    kind_node_container: cloud-ops-lab-control-plane
+
+  pre_tasks:
+    - name: Refuse to run outside the new project node
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'cloud-ops-node1'
+        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+
+  tasks:
+    - name: Verify the project kind cluster exists
+      ansible.builtin.command: /usr/local/bin/kind get clusters
+      register: kind_clusters
+      changed_when: false
+      failed_when: "'cloud-ops-lab' not in kind_clusters.stdout_lines"
+
+    - name: Copy the NodePort manifest to the managed node
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../k8s/{{ nodeport_manifest }}"
+        dest: "{{ manifest_dir }}/{{ nodeport_manifest }}"
+        mode: '0644'
+
+    - name: Apply the NodePort Service
+      ansible.builtin.command: "/usr/local/bin/kubectl apply -f {{ manifest_dir }}/{{ nodeport_manifest }}"
+      register: nodeport_apply
+      changed_when: "'created' in nodeport_apply.stdout or 'configured' in nodeport_apply.stdout"
+
+    - name: Read the kind node container IP
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - --format
+          - "{{ '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' }}"
+          - "{{ kind_node_container }}"
+      register: kind_node_ip
+      changed_when: false
+
+    - name: Verify the NodePort Service object
+      ansible.builtin.command: >-
+        /usr/local/bin/kubectl get service cloud-ops-lab-nodeport
+        --namespace cloud-ops -o wide
+      register: nodeport_service
+      changed_when: false
+
+    - name: Verify the application through the NodePort
+      ansible.builtin.command:
+        argv:
+          - curl
+          - --noproxy
+          - '*'
+          - --fail
+          - --silent
+          - --show-error
+          - --connect-timeout
+          - '3'
+          - "http://{{ kind_node_ip.stdout | trim }}:30080/health"
+      register: nodeport_health
+      changed_when: false
+
+    - name: Report the NodePort route
+      ansible.builtin.debug:
+        msg:
+          - "{{ nodeport_service.stdout }}"
+          - "NodePort URL: http://{{ kind_node_ip.stdout | trim }}:30080/health"
+          - "Health response: {{ nodeport_health.stdout }}"

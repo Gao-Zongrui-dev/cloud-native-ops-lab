@@ -48,6 +48,7 @@ Docker 备用流程会在受控节点安装 Docker CE、启动 Docker 服务，�
 - Ansible 模块找不到：核对集合安装位置、版本和当前用户；防火墙模块依赖 `ansible.posix`。
 - Nginx 本机成功但跨节点失败：依次检查监听地址、网络路由、活动 firewalld 区域及规则；参见 [故障演练 001](incidents/001-nginx-http-unreachable.md)。
 - kind 滚动更新后 port-forward 中断：旧端口转发绑定的 Pod 已被替换，重新确认 Pod Ready 后建立唯一的 port-forward；参见 [故障记录 002](incidents/002-kind-port-forward-rollout.md)。
+- 需要验证集群入口时，先用 NodePort Playbook 创建独立的 `cloud-ops-lab-nodeport` Service，避免改变现有 ClusterIP Service。入口验证在 node1 上使用 kind 节点容器 IP 和 TCP 30080，确认返回 `/health` 后再考虑增加 Ingress 或 Gateway 控制器。
 - 如果看到主机密钥变化警告，不要直接接受或删除旧记录；先在虚拟机控制台确认目标主机和新指纹。
 
 ## 清理与权限

@@ -30,7 +30,7 @@
 
 ### P4 入口与网络
 
-先用 port-forward 验证 Pod 与 Service，再选择实施时仍受维护且兼容本地环境的 Gateway API 实现。记录访问路径，演练端口、路由和后端配置故障。
+先用 port-forward 验证 Pod 与 Service，再用独立 NodePort Service 验证 kind 节点入口和集群内转发。当前节点资源有限，入口控制器或 Gateway API 实现应在 NodePort 路径验证后单独评估，避免把未安装的控制器标记为已完成。记录访问路径，演练端口、路由和后端配置故障。
 
 ### P5 CI 与受控发布
 

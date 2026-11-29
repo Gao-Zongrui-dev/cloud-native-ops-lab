@@ -1,0 +1,15 @@
+---
+- name: Inspect managed hosts
+  hosts: managed
+  gather_facts: true
+  become: false
+
+  tasks:
+    - name: Show basic system information
+      ansible.builtin.debug:
+        msg:
+          - "Inventory name: {{ inventory_hostname }}"
+          - "Hostname: {{ ansible_facts['hostname'] }}"
+          - "Operating system: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "Architecture: {{ ansible_facts['architecture'] }}"
+          - "Memory: {{ ansible_facts['memtotal_mb'] }} MiB"

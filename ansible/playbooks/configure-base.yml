@@ -1,0 +1,8 @@
+---
+- name: Configure managed-host base services
+  hosts: managed
+  gather_facts: true
+  become: true
+
+  roles:
+    - role: "{{ playbook_dir }}/../roles/base"

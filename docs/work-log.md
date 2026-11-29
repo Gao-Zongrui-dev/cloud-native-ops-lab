@@ -1,0 +1,112 @@
+# 项目工作记录
+
+本文件记录实际完成的工作、来源与未完成事项；阶段计划中的内容不代表已经部署或验证。公开前需再次检查其中的敏感信息。
+
+## 2026-11-27：P0 初始化和只读预检
+
+- 在独立目录初始化本地 Git 仓库，尚无提交和远端；未连接或推送 GitHub。
+- 创建 README、实施计划、公开前检查、预检说明和只读 PowerShell 预检脚本。
+- 验证预检脚本可以运行且 PowerShell 语法检查通过。检查到 Git 和 WSL；当前 PATH 中没有发现 Docker、kind、kubectl。
+- 只读检查显示内存约 15.7 GiB、C 盘可用约 159.8 GiB、VMware Workstation 已安装；空闲资源会变化。
+- 用户确认 Docker Desktop 已安装，且在自己的 PowerShell 中看到 WSL 没有已安装的发行版；Docker 后端和可运行性尚未验证。
+- 安全审查后，CI 使用 GitHub 托管运行器，本机部署由用户主动执行；不将个人电脑注册为公开仓库的自托管 runner。
+- 用户明确要求为新项目创建独立虚拟机，不使用原有 Rocky 集群；Linux 发行版可按学习价值和兼容性调整。
+- 暂定继续使用 Rocky Linux 9 Minimal，因为它能覆盖本项目需要练习的 systemd、dnf、firewalld 和 SELinux；已编写虚拟机准备说明，尚未选择或下载具体镜像。
+- 尚未安装软件、创建新虚拟机、创建 kind 集群或使用腾讯云资源。P0 未完成，环境运行验证待后续进行。
+
+## 2026-11-27：独立虚拟机准备
+
+- 用户提供的安装镜像目录中实际文件为 Rocky Linux 9.8 x86_64 Minimal ISO；可读取到启动和安装文件。计算的 SHA-256 与第三方索引一致，尚未直接核验官方 CHECKSUM 或签名。
+- 在项目仓库以外单独建立 `cloud-ops-vms` 目录，生成 `cloud-ops-control` 与 `cloud-ops-node1` 的 VMware 配置和各自独立的 25 GB 可增长虚拟磁盘。每台规划 2 vCPU、3 GiB 内存、NAT；两台均连接同一个安装镜像。
+- 磁盘创建命令返回成功；尚未验证虚拟机启动、系统安装或网络。原有虚拟机未被启动或修改。
+- 尝试从当前受限环境打开控制节点图形窗口，未检测到 VMware 可操作窗口；运行列表仍显示 0 台虚拟机，已结束启动命令。需要在用户桌面中打开该项目的 VMX 并确认安装界面。
+- 用户启动控制节点时 VMware 报 `0xc0000005`。日志显示启动网卡前提示无可用 PCIe 插槽，随后网卡注册失败并触发异常。为两台新虚拟机补充 PCI/PCIe 虚拟桥配置，并移除控制节点先前自动生成的网卡插槽编号；修复后尚待重新启动验证。未更改宿主机 Hyper-V 或安全设置。
+- 用户重新打开并启动控制节点后，截图显示已进入 Rocky Linux Minimal 9.8 的 GRUB 安装启动菜单，前述启动崩溃未再出现；安装程序和网络尚未验证。受控节点的同样修复尚未单独启动验证。
+- 用户在新控制节点完成 Rocky Linux Minimal 9.8 安装并重启，截图显示已使用 `ops` 登录，提示符显示主机名 `cloud-ops-control`。网络、sudo 和 SSH 尚待验证；受控节点尚未安装。
+- 用户执行 `hostnamectl --static`、`ip -br address` 和 `sudo whoami`：主机名符合规划、网卡处于 UP 并获得 IPv4 地址、sudo 输出 `root`。这确认本机网卡配置与 sudo 权限；外网连通性、SSH 与 Ansible 尚未验证。实际私网地址不写入公开记录，地址由 DHCP 分配可能变化。
+- 用户在受控节点完成 Rocky Linux 9.8 安装并重启，截图显示 `ops` 已登录且主机名为 `cloud-ops-node1`。该节点的管理员权限、重启后 IP、SSH 服务和节点互通尚待检查。
+- 用户在受控节点验证主机名、网卡和 sudo；网卡为 UP 并有 IPv4 地址，`sudo whoami` 为 `root`，`systemctl is-active sshd` 为 `active`。SSH 服务已启动，但控制节点到受控节点的连通性和身份校验尚未验证。
+- 用户通过 Xshell 登录控制节点，并从控制节点使用 SSH 和密码登录受控节点；截图显示远程提示符为 `cloud-ops-node1`，退出后回到 `cloud-ops-control`。连接时显示的 ED25519 指纹与此前受控节点公钥指纹相符。项目专用 SSH 用户密钥及 Ansible 尚未配置。
+- 为减少用户手动输入，尝试从 Codex 当前执行环境探测控制节点 SSH 端口；TCP 连接未成功。用户的 Xshell 已能连接，故当前仅能确认 Codex 执行环境的访问不通，原因尚未确定，不假定虚拟机 SSH 故障。尚未生成或放置 Codex 访问密钥。
+- 用户在控制节点为 Ansible 生成独立的 ED25519 用户密钥对；尚未将公钥部署到受控节点，也尚未验证密钥认证。私钥及口令没有放入仓库。
+- 用户执行 `ssh-copy-id` 后，工具报告向受控节点添加 1 把公钥。公钥登录尚待用禁用密码回退的 SSH 命令验证。
+- 用户在控制节点执行指定项目密钥、禁用密码认证回退的 SSH 命令，输入密钥保护口令后返回受控节点主机名，确认公钥认证成功。
+- 在 Windows 项目仓库准备了 Ansible 清单示例，只包含文档用途的占位地址；尚未传输到控制节点，也尚未安装或运行 Ansible。
+- 用户在控制节点检查到 Python 3.9.25，`ansible` 命令未找到；`dnf info ansible-core` 成功获取 Rocky Linux AppStream 软件包信息，显示可安装版本 2.14.18-5.el9。此时尚未执行安装。
+- 用户在控制节点通过 DNF 安装 `ansible-core`；安装输出显示完成，`ansible --version` 返回 core 2.14.18、Python 3.9.25。尚未使用 Ansible 连接受控节点。
+- 用户在控制节点启动 SSH agent 并加载项目密钥，使用临时清单执行 Ansible `ping`，受控节点返回 `SUCCESS`、`changed: false`、`ping: pong`；首次尝试因模块名拼写错误而失败，修正后成功。尚未在控制节点创建项目清单或运行 Playbook。
+- 用户授权当前轮网络访问后，Codex 的执行环境可连接控制节点 SSH 端口；扫描到的 ED25519 主机指纹与此前控制节点控制台显示的指纹相符。已在仓库外的工作目录生成专用 SSH 密钥；尚未向控制节点授权，未验证 Codex 的 SSH 登录。网络授权目前仅对本轮有效。
+- 用户将 Codex 的专用公钥添加到控制节点。首次登录时服务器接受公钥，但由于 Windows 密钥生成参数导致私钥被意外设置口令，认证未完成；修正该专用私钥口令后，严格核对主机指纹并成功登录，`hostname` 返回控制节点主机名。未读取用户密码或现有私钥。
+- 在控制节点创建私有实验清单 `~/cloud-ops-lab/inventory/inventory.local.yml`，使用已有受控节点地址、`ops` 用户和 Ansible 专用密钥；创建时防止覆盖同名文件。`ansible-inventory --graph` 已成功解析 `managed` 组和受控节点，尚未用此清单验证远程模块执行。
+- 用户在已加载 SSH 密钥的 Xshell 会话中，使用私有清单对 `managed` 组执行 Ansible `ping`，结果为 `SUCCESS`、`changed: false`、`ping: pong`。
+- 在 Windows 项目仓库创建首个 Playbook `ansible/playbooks/inspect.yml`，用于展示受控节点基本系统信息；尚未传输或运行验证。
+- 已将 `inspect.yml` 传输到控制节点的独立实验目录，传输时防止覆盖现有文件。`ansible-playbook --syntax-check` 通过；尚未在受控节点实际执行该 Playbook。
+- 用户通过私有清单实际执行 `inspect.yml`；受控节点返回主机名、Rocky 9.8、x86_64、内存信息，最终 `ok=2`、`changed=0`、`unreachable=0`、`failed=0`。
+- 在 Windows 仓库准备 `manage-lab-file.yml`：只在受控用户家目录管理项目文件，用于学习重复执行的一致性。尚未传输、检查或执行。
+- 已传输 `manage-lab-file.yml` 到控制节点并通过 `ansible-playbook --syntax-check`；实际运行及重复执行结果尚待验证。
+- 用户连续运行 `manage-lab-file.yml` 两次：首次 `ok=3 changed=2 unreachable=0 failed=0`，第二次 `ok=3 changed=0 unreachable=0 failed=0`，证明该实验文件在当时环境下重复执行未再次更改。人为修改后的恢复尚待验证。
+- 用户使用 `lineinfile` 对项目专用实验文件增加一行，再运行 `manage-lab-file.yml`；Ansible 报告 `line added`，后续 Playbook 报告文件任务 `changed=1` 且 `failed=0`。文件具体内容尚需读取核验，不能仅依据 changed 宣称已恢复。
+- 用户通过 Ansible 读取实验文件，输出为预期项目说明和主机名，未包含人为增加的行，确认内容恢复。该次 `command` 模块显示 `CHANGED` 是模块默认结果，不表示读取命令必然更改文件。
+- 准备只读服务检查 Playbook，覆盖 sshd、firewalld、SELinux 和 Nginx 软件包/服务状态；尚未传输和运行。
+- 已传输 `inspect-services.yml` 到控制节点并通过语法检查；尚未连接受控节点运行，检查结果未知。
+- 用户运行 `inspect-services.yml`，结果显示 sshd 和 firewalld 运行、SELinux 已启用、Nginx 包未安装且服务未找到；`ok=4 changed=0 unreachable=0 failed=0`。此结果不区分 SELinux enforcing 与 permissive。
+- 在仓库准备 Nginx Role 和部署 Playbook：从系统软件源安装、启用并启动服务，检查受控节点本地 HTTP；不修改防火墙规则或 SELinux。尚未传输、安装或验证。
+- 已把 Nginx Role 与部署 Playbook 传输至控制节点独立实验目录，未覆盖既有文件；`ansible-playbook --syntax-check` 通过。尚未执行部署，受控节点仍未确认安装 Nginx。
+- 用户通过 Ansible 在受控节点首次执行 Nginx 部署：安装和服务任务各报告 changed，本机 HTTP 检查通过，结果 `ok=4 changed=2 unreachable=0 failed=0`。重复执行、跨节点 HTTP 访问及防火墙状态尚待验证。
+- 用户第二次执行 Nginx 部署，结果 `ok=4 changed=0 unreachable=0 failed=0`。随后从控制节点 curl 受控节点 HTTP 端口，返回连接失败及“没有到主机的路由”；尚未确定原因，需核对监听地址、网络路径和防火墙区域，不能仅凭错误推断。
+- 排查结果：node1 的 ens160 获得地址，Nginx 监听 IPv4 和 IPv6 的 80 端口，firewalld 的活动区域为 public 且 services 中没有 http，SELinux 为 Enforcing；控制节点 `ip route get` 显示目标使用直连接口。防火墙规则是当前主要可验证假设，尚未通过放行及复测确认。
+- HTTP 临时放行命令被误在控制节点执行并返回 success；随后的跨节点 curl 仍失败。该命令未带 --permanent，控制节点运行时新增规则需撤回，然后在受控节点验证；尚未确认最终原因。
+- 用户在控制节点移除了临时 HTTP 规则，但随后又在控制节点添加了该规则，跨节点访问仍失败。需要再次撤回控制节点的运行时规则，再通过 Ansible 在受控节点执行临时放行并验证。
+- 用户再次撤回控制节点临时 HTTP 规则，通过 Ansible 在 node1 的 public 区域临时添加 HTTP 服务后，控制节点 curl 返回 HTTP/1.1 200 OK。该前后对照支持 node1 的防火墙规则是本次访问失败原因；规则仅为运行时，持久配置和 Ansible 幂等管理尚未实现。
+- 控制节点的 `ansible-galaxy collection list ansible.posix` 报无可用集合目录；`ansible-doc ansible.posix.firewalld` 提示模块未找到。仓库新增集合依赖，暂定 ansible.posix 1.5.4；根据该版本上游 runtime.yml，其声明要求 Ansible >= 2.9。尚未安装集合或验证防火墙模块。
+- Codex 使用专用 SSH 密钥将集合依赖文件传至控制节点，并以 ops 用户安装 ansible.posix 1.5.4；`ansible-galaxy collection list ansible.posix` 已确认版本。新增独立防火墙 Playbook，尚未传输、检查或执行。
+- 已将 `allow-http.yml` 传至控制节点并通过 Ansible 语法检查；其目标为受控节点 public 区域的 HTTP 服务，运行时和永久规则均启用。尚未执行 Playbook 或验证永久配置。
+- 用户首次执行 `allow-http.yml`，Ansible 返回 `ok=2 changed=1 unreachable=0 failed=0`；永久规则实际状态及重复运行的幂等性尚待独立核验。
+- 用户查询受控节点 public 区域的永久 HTTP 服务，结果为 `yes`；第二次执行 `allow-http.yml` 为 `changed=0 unreachable=0 failed=0`。已根据实际结果编写 Nginx 跨节点访问故障记录；尚未通过 reload 或重启实测持久化后的访问。
+- 准备项目专用静态 Nginx 页面 Playbook，计划写入独立的 cloud-ops-lab.html 并在受控节点本机检查响应；尚未传输或执行。
+- 已传输静态页面 Playbook 到控制节点并通过 `--syntax-check`；尚未执行，受控节点页面的实际发布和访问仍待验证。
+- 用户执行静态页面 Playbook，结果 `ok=3 changed=1 unreachable=0 failed=0`，受控节点本机 HTTP 和内容检查通过。Codex 通过 SSH 从控制节点请求项目专用页面，成功获取预期 HTML；Playbook 重复执行尚待验证。
+- 用户第二次执行静态页面 Playbook，结果 `ok=3 changed=0 unreachable=0 failed=0`。整理 Linux 与 Ansible 运维手册，记录已验证内容、运行顺序和未覆盖的重启与完整复现验证。
+- 用户通过 Ansible 查询 node1 的 `timedatectl status`，显示时区 Asia/Shanghai、NTP service active、system clock synchronized yes；仅代表检查时该节点报告的状态，控制节点与具体时间源尚未检查，也未修改时间配置。
+- 用户在控制节点运行 `timedatectl status`，控制节点同样显示 Asia/Shanghai、NTP service active、system clock synchronized yes。两次截图在不同时间取得，不能用于计算节点间时差；具体同步服务和时间源尚未验证。
+- 用户分别在控制节点和通过 Ansible 查询受控节点的 chronyd 状态，两边均返回 active；检查时具体时间源、开机启用状态和实际节点时差仍未知。
+- 在仓库准备基础 Role 和 Playbook，只确保受控节点 chrony 安装以及 chronyd 启动、开机启用，不改变时间源或时区；尚未传输和执行。
+- 已将基础 Role 和 `configure-base.yml` 复制至控制节点并通过 Ansible 语法检查，尚未执行该 Playbook。
+
+## 2026-11-28：基础服务与巡检准备
+
+- 用户执行 `configure-base.yml`，结果为 `ok=3 changed=0 unreachable=0 failed=0`，说明受控节点的 chrony 包和 chronyd 服务符合当次任务目标；未改动时间源和时区。
+- 在仓库准备项目主机巡检脚本及无 sudo 的部署 Playbook，计划检查根分区、内存、负载、sshd/chronyd/nginx 和 SELinux 状态；尚未传输或验证。
+- 首次传输巡检脚本时发现 Windows CRLF 换行导致 Linux Bash 语法错误；转换为 LF 后重新传输，`bash -n` 和 Playbook `--syntax-check` 均通过。尚未执行部署或脚本。
+- 用户执行巡检部署，结果 `ok=3 changed=2 unreachable=0 failed=0`；随后通过 Ansible 运行脚本，输出根分区 9%、内存估算 14.2%、负载 0、sshd/chronyd/nginx active、SELinux Enforcing、Overall OK。通用 command 模块显示 `CHANGED`，脚本本身返回 rc=0。
+- 用户第二次执行巡检部署时第一次遇到 SSH 连接被远端关闭，重试后成功；最终 `ok=3 changed=0 unreachable=0 failed=0`。记录为可恢复的瞬态 SSH 异常，Playbook 幂等性已验证。
+
+## 2026-11-29：Windows 容器后端故障与 Rocky 备用路线
+
+- 用户确认 Windows 11 家庭中文版 23H2、Build 22631，已完整重启；WSL 3.0.5.0、Linux 内核 6.18.58.1-1、默认版本 2，当前没有已注册发行版。
+- Docker Desktop 在 Docker VMM 下可以构建 `cloud-ops-lab:dev` 镜像，但 `docker run` 创建的容器保持 `Created`，没有进程输出和日志。将 CPU 限制调整为 8、内存约 8 GiB、Swap 2 GiB 后仍复现。
+- 切换到 WSL 2 时，Docker Desktop 注册自身 `docker-desktop` 发行版的 `main/ext4.vhdx` 失败，错误为 `Wsl/Service/RegisterDistro/CreateVm/0x8007273f`。该错误发生在 Windows WSL/HNS 虚拟网络和 VM 创建层，未涉及 Ubuntu 应用或项目镜像；用户过滤 WSL、Hyper-V、vEthernet 网卡时没有返回适配器。
+- Windows Docker Desktop 后端继续排查不会改变 Rocky 项目节点的状态。新增 `ansible/playbooks/install-docker-engine.yml`，在新 `cloud-ops-node1` 安装 Docker Engine、containerd、Buildx 和 Compose 插件；新增 `ansible/playbooks/deploy-app-on-docker.yml`，在该节点构建和运行 FastAPI 应用，并验证健康端点、版本端点和非 root 用户。
+- 当前 Rocky 备用 Playbook 已在本地通过 YAML 解析检查，尚未传输到控制节点或在 `cloud-ops-node1` 执行。旧 Rocky 三节点项目不在目标范围内。
+- 已确认新路线的实施决策：P2 先使用 node1 当前 3 GiB；进入 P3 kind 前允许临时提升至至少 4 GiB；Docker Engine 是唯一容器运行时主线，Podman只作为独立扩展；kind、kubectl 和 kind 集群直接运行在 node1，Windows 通过 Xshell SSH 访问；P2 首次验证暂时接受 Playbook 内嵌应用内容，稳定后改为同步仓库 `app/` 单一源代码。
+- 用户更新控制节点和受控节点地址后，私有清单改为 `cloud-ops-node1` 的当前地址；公开记录使用 `<NODE1_IP>` 和 `<CONTROL_IP>` 占位符。新 node1 主机密钥与旧地址记录匹配，控制节点已恢复 Ansible 公钥认证。
+- 用户在控制节点执行 `install-docker-engine.yml`，结果为 `ok=9 changed=4 unreachable=0 failed=0`。Docker Engine 29.10.1、containerd 2.2.4、Buildx 0.19.0 和 Docker 服务已安装并启动，`ops` 已加入 docker 组。
+- 用户在控制节点执行 `deploy-app-on-docker.yml`，结果为 `ok=13 changed=7 unreachable=0 failed=0`。FastAPI 镜像构建和容器启动成功，node1 本机 `/health` 返回 `status=ok`，`/version` 返回 `version=dev`，容器用户为 UID 10001 的 `appuser`。跨节点 8000/tcp 访问、重复部署、应用源代码同步重构和 kind 尚未验证。
+- 用户从控制节点访问 node1 的 8000/tcp，`/health` 和 `/version` 均返回 HTTP 200，P2 跨节点访问验证完成。随后将 `deploy-app-on-docker.yml` 从内嵌应用内容改为同步控制节点 `~/cloud-ops-lab/app/` 的仓库源文件；该新版 Playbook 尚未在控制节点执行，需先上传 `app/` 目录并重新验证。
+- 用户重新执行单一源代码版本的 `deploy-app-on-docker.yml`，源文件同步、Dockerfile 同步、镜像构建、容器重启和接口验证均成功。健康检查第一次出现瞬态重试，随后成功；最终为 `ok=13 changed=4 unreachable=0 failed=0`，`/health` 返回 `status=ok`，`/version` 返回 `version=dev`，容器用户为 UID 10001 的 `appuser`。P2 容器化应用阶段完成。
+- 准备 P3 kind 工具和集群 Playbook：`install-kind-kubectl.yml` 只安装 kind 与当前稳定 kubectl，`create-kind-cluster.yml` 以 ops 用户在 node1 创建并验证 `cloud-ops-lab` 集群。尚未传输或执行，等待 node1 临时扩容到至少 4 GiB。
+- 用户执行 kind 集群创建，node1 控制面最终为 `Ready`，CoreDNS、etcd、apiserver、controller-manager、scheduler、kube-proxy 和 local-path-provisioner 均为 `Running`。kind 节点容器使用 containerd，集群版本为 Kubernetes v1.37.0。新增 `k8s/` 清单和 `deploy-app-on-kind.yml`，尚未同步或执行应用部署。
+- 用户执行 `deploy-app-on-kind.yml`，修正 Namespace 先后顺序后成功。Deployment rollout 完成，Pod 为 `1/1 Running`，ClusterIP Service `cloud-ops-lab` 暴露 `8000/TCP`；结果为 `ok=11 changed=3 unreachable=0 failed=0`。Service port-forward、版本升级和回滚尚未验证。
+- 用户通过 node1 的 `kubectl port-forward` 验证 Service，`/health` 返回 HTTP 200。将 Deployment 的 `APP_VERSION` 从 `dev` 更新为 `v2` 后 rollout 成功，`/version` 返回 `v2`；执行 `kubectl rollout undo` 后再次 rollout 成功，重新建立 port-forward 后 `/version` 恢复 `dev`。滚动更新替换 Pod 时旧 port-forward 出现 `lost connection to pod`，重新建立转发即可恢复，这是端口转发会话绑定旧 Pod 的预期现象。P3 单节点 Kubernetes 应用验证完成。
+- 新增 `.github/workflows/ci.yml`，在 GitHub 托管运行器上执行 Python 源码编译、Docker 镜像构建、容器启动和 `/`、`/health`、`/version` 冒烟验证；尚未创建 GitHub 远端或推送，因此 CI 尚未取得远端运行结果。
+
+## 2026-11-28：FastAPI 应用准备
+
+- 创建极简 FastAPI 应用，提供 `/`、`/health`、`/version`；版本由 `APP_VERSION` 注入。
+- 创建非 root Dockerfile、健康检查和容器运行说明；尚未在本机验证 Docker 构建或接口。
+- 用户在 Windows PowerShell 运行 `docker version`：Docker Client 29.9.2 可用，context 为 `desktop-linux`；Docker Desktop Linux 引擎命名管道不存在，服务端未启动，因此尚未构建镜像。
+- Docker Desktop 启动时报告 WSL `RegisterDistro/CreateVm/0x8007273f`，涉及 Docker 自己的 `main/ext4.vhdx`，因此当前 Docker Server 未启动。尚未重置、删除或格式化 Docker/WSL 数据。
+
+## 后续记录格式
+
+每次增加日期、目标、变更文件或操作、实际结果、遇到的问题和下一步。敏感输出不写入仓库；演练数据需脱敏。

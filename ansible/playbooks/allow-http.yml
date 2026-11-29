@@ -1,0 +1,16 @@
+---
+- name: Allow HTTP in the configured firewalld zone
+  hosts: managed
+  gather_facts: true
+  become: true
+  vars:
+    cloud_ops_firewall_zone: public
+
+  tasks:
+    - name: Enable HTTP now and persist it across reloads
+      ansible.posix.firewalld:
+        zone: "{{ cloud_ops_firewall_zone }}"
+        service: http
+        permanent: true
+        immediate: true
+        state: enabled

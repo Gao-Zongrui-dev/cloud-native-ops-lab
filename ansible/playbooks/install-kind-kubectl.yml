@@ -1,0 +1,63 @@
+---
+- name: Install kind and kubectl on the project Kubernetes node
+  hosts: managed
+  gather_facts: true
+  become: true
+
+  vars:
+    kind_version: v0.33.0
+
+  pre_tasks:
+    - name: Refuse to run outside the new project node
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'cloud-ops-node1'
+          - ansible_architecture == 'x86_64'
+        fail_msg: "This Playbook requires the x86_64 cloud-ops-node1 project node."
+
+  tasks:
+    - name: Install download prerequisites
+      ansible.builtin.dnf:
+        name:
+          - ca-certificates
+          - curl
+        state: present
+
+    - name: Download kind
+      ansible.builtin.get_url:
+        url: "https://kind.sigs.k8s.io/dl/{{ kind_version }}/kind-linux-amd64"
+        dest: /usr/local/bin/kind
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Read the current stable kubectl release
+      ansible.builtin.uri:
+        url: https://dl.k8s.io/release/stable.txt
+        return_content: true
+      register: kubectl_stable_release
+      changed_when: false
+
+    - name: Download kubectl
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/{{ kubectl_stable_release.content | trim }}/bin/linux/amd64/kubectl"
+        dest: /usr/local/bin/kubectl
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Verify kind
+      ansible.builtin.command: /usr/local/bin/kind version
+      register: kind_version_result
+      changed_when: false
+
+    - name: Verify kubectl
+      ansible.builtin.command: /usr/local/bin/kubectl version --client --output=yaml
+      register: kubectl_version_result
+      changed_when: false
+
+    - name: Report Kubernetes tooling
+      ansible.builtin.debug:
+        msg:
+          - "{{ kind_version_result.stdout }}"
+          - "{{ kubectl_version_result.stdout }}"

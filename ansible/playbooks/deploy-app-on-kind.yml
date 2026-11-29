@@ -1,0 +1,75 @@
+---
+- name: Deploy the project application to kind
+  hosts: managed
+  gather_facts: true
+  become: false
+
+  vars:
+    kind_cluster_name: cloud-ops-lab
+    manifest_dir: /home/ops/cloud-ops-lab/k8s
+
+  pre_tasks:
+    - name: Refuse to run outside the new project node
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'cloud-ops-node1'
+        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+
+  tasks:
+    - name: Create the Kubernetes manifest directory
+      ansible.builtin.file:
+        path: "{{ manifest_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Sync Kubernetes manifests
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../k8s/"
+        dest: "{{ manifest_dir }}/"
+        mode: '0644'
+
+    - name: Load the project image into kind
+      ansible.builtin.command: "/usr/local/bin/kind load docker-image cloud-ops-lab:dev --name {{ kind_cluster_name }}"
+      register: kind_image_load
+      changed_when: true
+
+    - name: Apply the Kubernetes namespace first
+      ansible.builtin.command: "/usr/local/bin/kubectl apply -f {{ manifest_dir }}/namespace.yml"
+      register: kubectl_apply
+      changed_when: true
+
+    - name: Apply the application manifests
+      ansible.builtin.command: >-
+        /usr/local/bin/kubectl apply
+        -f {{ manifest_dir }}/deployment.yml
+        -f {{ manifest_dir }}/service.yml
+      register: kubectl_app_apply
+      changed_when: true
+
+    - name: Wait for the application rollout
+      ansible.builtin.command: >-
+        /usr/local/bin/kubectl rollout status deployment/cloud-ops-lab
+        --namespace cloud-ops --timeout=120s
+      register: rollout_status
+      changed_when: false
+
+    - name: Verify the application Pod
+      ansible.builtin.command: >-
+        /usr/local/bin/kubectl get pods --namespace cloud-ops
+        -l app.kubernetes.io/name=cloud-ops-lab -o wide
+      register: app_pods
+      changed_when: false
+
+    - name: Verify the application Service
+      ansible.builtin.command: >-
+        /usr/local/bin/kubectl get service cloud-ops-lab
+        --namespace cloud-ops
+      register: app_service
+      changed_when: false
+
+    - name: Report the Kubernetes deployment
+      ansible.builtin.debug:
+        msg:
+          - "{{ rollout_status.stdout }}"
+          - "{{ app_pods.stdout }}"
+          - "{{ app_service.stdout }}"

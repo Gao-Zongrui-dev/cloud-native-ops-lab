@@ -1,0 +1,57 @@
+name: Application CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Build and smoke test the application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install application dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r app/requirements.txt
+
+      - name: Compile application source
+        run: python -m compileall -q app/src
+
+      - name: Build the Docker image
+        run: docker build --tag cloud-ops-lab:ci app
+
+      - name: Start the application container
+        run: docker run --detach --name cloud-ops-lab-ci --publish 8000:8000 --env APP_VERSION=ci cloud-ops-lab:ci
+
+      - name: Smoke test application endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/health >/tmp/health.json; then
+              break
+            fi
+            sleep 2
+          done
+          grep -q '"status":"ok"' /tmp/health.json
+          curl --fail --silent http://127.0.0.1:8000/ | grep -q '"service":"cloud-ops-lab"'
+          curl --fail --silent http://127.0.0.1:8000/version | grep -q '"version":"ci"'
+
+      - name: Show container logs
+        if: always()
+        run: docker logs cloud-ops-lab-ci
+
+      - name: Remove the test container
+        if: always()
+        run: docker rm --force cloud-ops-lab-ci

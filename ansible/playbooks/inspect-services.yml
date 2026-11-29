@@ -1,0 +1,22 @@
+---
+- name: Inspect service prerequisites
+  hosts: managed
+  gather_facts: true
+  become: false
+
+  tasks:
+    - name: Gather service status
+      ansible.builtin.service_facts:
+
+    - name: Gather installed package information
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Report SSH, firewall, SELinux, and Nginx status
+      ansible.builtin.debug:
+        msg:
+          - "sshd: {{ ansible_facts.services.get('sshd.service', {}).get('state', 'not found') }}"
+          - "firewalld: {{ ansible_facts.services.get('firewalld.service', {}).get('state', 'not found') }}"
+          - "SELinux: {{ ansible_facts.selinux.status | default('unknown') }}"
+          - "Nginx package installed: {{ 'nginx' in ansible_facts.packages }}"
+          - "Nginx service: {{ ansible_facts.services.get('nginx.service', {}).get('state', 'not found') }}"

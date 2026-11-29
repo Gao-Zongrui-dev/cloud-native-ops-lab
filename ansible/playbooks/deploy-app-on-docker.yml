@@ -1,0 +1,93 @@
+---
+- name: Deploy the project FastAPI service on Docker
+  hosts: managed
+  gather_facts: true
+  become: true
+
+  vars:
+    app_dir: /home/ops/.local/share/cloud-ops-lab/app
+
+  pre_tasks:
+    - name: Refuse to run outside the new project node
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'cloud-ops-node1'
+        fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
+
+  tasks:
+    - name: Create the application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}/src"
+        state: directory
+        mode: '0755'
+
+    - name: Sync the application requirements from the project source
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../app/requirements.txt"
+        dest: "{{ app_dir }}/requirements.txt"
+        mode: '0644'
+
+    - name: Sync the application source from the project source
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../app/src/main.py"
+        dest: "{{ app_dir }}/src/main.py"
+        mode: '0644'
+
+    - name: Sync the Dockerfile from the project source
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../app/Dockerfile"
+        dest: "{{ app_dir }}/Dockerfile"
+        mode: '0644'
+
+    - name: Build the project image
+      ansible.builtin.command: docker build --tag cloud-ops-lab:dev .
+      args:
+        chdir: "{{ app_dir }}"
+      register: docker_build
+      changed_when: true
+
+    - name: Remove a previous project container
+      ansible.builtin.command: docker rm --force cloud-ops-lab
+      register: remove_container
+      failed_when: false
+      changed_when: remove_container.rc == 0
+
+    - name: Start the project container
+      ansible.builtin.command: >-
+        docker run --detach --name cloud-ops-lab
+        --publish 8000:8000
+        --env APP_VERSION=dev
+        cloud-ops-lab:dev
+      register: container_id
+      changed_when: true
+
+    - name: Wait for the project health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/health
+        status_code: 200
+        body_format: json
+        use_proxy: false
+      register: health_response
+      until: health_response.json.status | default('') == 'ok'
+      retries: 12
+      delay: 2
+
+    - name: Verify the version endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/version
+        status_code: 200
+        body_format: json
+        use_proxy: false
+      register: version_response
+
+    - name: Verify the service runs as a non-root user
+      ansible.builtin.command: docker exec cloud-ops-lab id
+      register: container_user
+      changed_when: false
+
+    - name: Report the deployment result
+      ansible.builtin.debug:
+        msg:
+          - "Health: {{ health_response.json }}"
+          - "Version: {{ version_response.json }}"
+          - "Container user: {{ container_user.stdout }}"

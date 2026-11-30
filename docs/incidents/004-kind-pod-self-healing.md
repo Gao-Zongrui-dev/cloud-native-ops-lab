@@ -27,3 +27,7 @@ Playbook 会记录演练前 Pod，删除 `app.kubernetes.io/name=cloud-ops-lab` 
 ## 回退
 
 不需要手动创建 Pod。Deployment 控制器负责恢复副本。如果 rollout 超时，先用轻量巡检 Playbook 读取 Pod、events 和日志，再根据原因处理。
+
+## 实际结果
+
+演练前项目 Pod 为 `1/1 Running`。删除 Pod 后，Deployment 在约 8 秒内创建了新的 Pod，rollout 成功，恢复后的 Pod 为 `1/1 Running`，重启次数为 0。Playbook 结果为 `ok=6 changed=1 unreachable=0 failed=0`。

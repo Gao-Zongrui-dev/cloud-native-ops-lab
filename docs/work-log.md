@@ -103,6 +103,7 @@
 - 用户在控制节点恢复 node1 的 Ansible 公钥认证后，执行 `expose-app-on-nodeport.yml`。Playbook 语法检查通过，NodePort Service `cloud-ops-lab-nodeport` 创建成功，固定端口为 TCP 30080；Playbook 从 kind 控制面容器读取到 node1 Docker 网络地址 `172.18.0.2`，请求 `http://172.18.0.2:30080/health` 返回 `{"status":"ok"}`，结果为 `ok=8 changed=2 unreachable=0 failed=0`。这完成了 node1 宿主机到 kind 节点容器的 P4 入口基线验证。该 Docker bridge 地址不能直接视为 Windows 或控制节点可达地址，跨主机访问和 Gateway API 控制器仍未验证。
 - 新增只读 `inspect-kind-app.yml`，收集 kind 节点、`cloud-ops` 命名空间中的 Pod 和 Service、最近事件、应用日志以及 node1 上的 Docker 容器状态。该 Playbook 作为 P6 的轻量故障定位起点，尚未在控制节点执行，未安装 Prometheus 或 Grafana。
 - 用户将 `inspect-kind-app.yml` 上传到控制节点并执行语法检查和实际巡检。输出显示应用 `/health` 请求持续返回 HTTP 200，kind 控制面容器处于 `Up`，历史 Docker 版 FastAPI 容器为 `Exited (0)`，Kubernetes 应用运行正常；结果为 `ok=8 changed=0 unreachable=0 failed=0`。P6 轻量只读巡检完成，完整 Prometheus/Grafana 监控栈仍未安装。
+- 用户从控制节点访问 kind 节点 Docker bridge 地址 `172.18.0.2:30080`，curl 返回 `Recv failure: 连接被对方重设`。node1 本机 NodePort 验证仍然成功，因此将该结果记录为 Docker bridge 地址的跨虚拟机不可达边界。后续采用 node1 宿主机临时端口加 `kubectl port-forward --address 0.0.0.0` 验证跨主机路径，不重建当前 kind 集群。
 
 ## 2026-11-28：FastAPI 应用准备
 

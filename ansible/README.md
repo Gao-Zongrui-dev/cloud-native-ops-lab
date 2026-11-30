@@ -63,7 +63,7 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/deploy-app-on-kind.yml
 ```
 
-`playbooks/expose-app-on-nodeport.yml` 会创建独立的 `cloud-ops-lab-nodeport` Service，使用固定 TCP 30080 入口。它保留现有 ClusterIP Service 不变，并在 node1 上通过 kind 节点容器地址请求 `/health`，用于低资源环境下的入口路径验证：
+`playbooks/expose-app-on-nodeport.yml` 会创建独立的 `cloud-ops-lab-nodeport` Service，使用固定 TCP 30080 入口。它保留现有 ClusterIP Service 不变，并在 node1 上通过 kind 节点容器地址请求 `/health`，用于低资源环境下的入口路径验证。当前验证覆盖 node1 宿主机到 kind 节点容器的路径，Docker bridge 地址不能直接作为 Windows 或控制节点的跨主机访问地址：
 
 ```bash
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/expose-app-on-nodeport.yml

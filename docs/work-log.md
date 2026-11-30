@@ -101,6 +101,7 @@
 - 新增 `.github/workflows/ci.yml`，在 GitHub 托管运行器上执行 Python 源码编译、Docker 镜像构建、容器启动和 `/`、`/health`、`/version` 冒烟验证；尚未创建 GitHub 远端或推送，因此 CI 尚未取得远端运行结果。
 - 用户推送 CI 分支触发修正提交后，GitHub Actions `Application CI` 在 `master` 分支运行成功，耗时约 25 秒。远端首次验证通过 Python 编译、Docker 构建、容器启动和三个接口冒烟测试。
 - 用户在控制节点恢复 node1 的 Ansible 公钥认证后，执行 `expose-app-on-nodeport.yml`。Playbook 语法检查通过，NodePort Service `cloud-ops-lab-nodeport` 创建成功，固定端口为 TCP 30080；Playbook 从 kind 控制面容器读取到 node1 Docker 网络地址 `172.18.0.2`，请求 `http://172.18.0.2:30080/health` 返回 `{"status":"ok"}`，结果为 `ok=8 changed=2 unreachable=0 failed=0`。这完成了 node1 宿主机到 kind 节点容器的 P4 入口基线验证。该 Docker bridge 地址不能直接视为 Windows 或控制节点可达地址，跨主机访问和 Gateway API 控制器仍未验证。
+- 新增只读 `inspect-kind-app.yml`，收集 kind 节点、`cloud-ops` 命名空间中的 Pod 和 Service、最近事件、应用日志以及 node1 上的 Docker 容器状态。该 Playbook 作为 P6 的轻量故障定位起点，尚未在控制节点执行，未安装 Prometheus 或 Grafana。
 
 ## 2026-11-28：FastAPI 应用准备
 

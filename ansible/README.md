@@ -69,4 +69,10 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/expose-app-on-nodeport.yml
 ```
 
+`playbooks/inspect-kind-app.yml` 只读收集 kind 节点、应用 Pod、Service、最近事件、应用日志和 node1 上的 Docker 容器状态，作为低资源环境下的第一层故障定位入口，不安装 Prometheus 或 Grafana：
+
+```bash
+ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/inspect-kind-app.yml
+```
+
 `playbooks/deploy-healthcheck.yml` 部署项目自有的只读巡检脚本，检查受控节点的根分区、内存、负载、关键服务和 SELinux 状态。输出中提示注意时脚本返回非零；默认磁盘使用率阈值为 80%，可以通过脚本的第一个参数调整。脚本和部署流程尚未在实验环境验证。

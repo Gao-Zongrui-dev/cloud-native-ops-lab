@@ -50,6 +50,7 @@ Docker 备用流程会在受控节点安装 Docker CE、启动 Docker 服务，�
 - kind 滚动更新后 port-forward 中断：旧端口转发绑定的 Pod 已被替换，重新确认 Pod Ready 后建立唯一的 port-forward；参见 [故障记录 002](incidents/002-kind-port-forward-rollout.md)。
 - 需要验证集群入口时，先用 NodePort Playbook 创建独立的 `cloud-ops-lab-nodeport` Service，避免改变现有 ClusterIP Service。入口验证在 node1 上使用 kind 节点容器 IP 和 TCP 30080，确认返回 `/health` 后再考虑增加 Ingress 或 Gateway 控制器。
 - 当前 NodePort 验证结果为 kind 节点容器地址 `172.18.0.2:30080` 返回 `{"status":"ok"}`。该地址属于 node1 的 Docker 网络，只证明 node1 宿主机到 kind 节点的路径可用。Windows 或控制节点跨主机访问需要后续增加 kind 端口映射或使用明确的宿主机转发，不应把 `172.18.0.2` 写成公开固定地址。
+- 资源有限时先执行 `inspect-kind-app.yml` 收集节点、Pod、Service、事件、应用日志和 Docker 容器快照；这一步只读，不安装完整监控栈。根据快照定位问题后，再决定是否需要额外的指标组件。
 - 如果看到主机密钥变化警告，不要直接接受或删除旧记录；先在虚拟机控制台确认目标主机和新指纹。
 
 ## 清理与权限

@@ -6,7 +6,7 @@
 
 ## 当前状态
 
-项目处于 **P4 基线完成、P5 CI 已验证和 P6 轻量巡检已验证阶段**。FastAPI 已在 Rocky `cloud-ops-node1` 的 Docker Engine 上构建并运行，kind 单节点集群已创建并 Ready，应用 Deployment rollout、Pod 健康状态、ClusterIP Service、port-forward、版本升级、回滚和独立 NodePort 入口均已验证。GitHub Actions `Application CI` 已在 `master` 分支成功运行，完成 Python 编译、Docker 构建、容器启动和三个接口冒烟测试。P6 只读巡检已收集节点、Pod、Service、事件、应用日志和 Docker 容器状态。当前 NodePort 已验证 node1 宿主机到 kind 节点容器的路径，Windows 到 node1 的跨主机入口以及 Gateway API 控制器仍待单独验证。Windows Docker Desktop 后端验证受到 WSL/HNS 故障影响。完整监控栈和云资源仍待完成。两台 Rocky Linux 虚拟机、Ansible 连接、Nginx 页面和基础防火墙实验已完成验证。各项的实际状态与限制见工作记录。
+项目处于 **P4 已完成、P5 CI 已验证和 P6 轻量巡检已验证阶段**。FastAPI 已在 Rocky `cloud-ops-node1` 的 Docker Engine 上构建并运行，kind 单节点集群已创建并 Ready，应用 Deployment rollout、Pod 健康状态、ClusterIP Service、port-forward、版本升级、回滚、NodePort 本机入口和跨虚拟机宿主机端口转发均已验证。GitHub Actions `Application CI` 已在 `master` 分支成功运行，完成 Python 编译、Docker 构建、容器启动和三个接口冒烟测试。P6 只读巡检已收集节点、Pod、Service、事件、应用日志和 Docker 容器状态。Gateway API 控制器、完整监控栈和云资源仍待完成。Windows Docker Desktop 后端验证受到 WSL/HNS 故障影响。两台 Rocky Linux 虚拟机、Ansible 连接、Nginx 页面和基础防火墙实验已完成验证。各项的实际状态与限制见工作记录。
 
 ## 项目路线
 

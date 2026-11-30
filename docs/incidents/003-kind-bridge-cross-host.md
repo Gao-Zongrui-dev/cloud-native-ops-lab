@@ -35,3 +35,7 @@ sudo firewall-cmd --remove-port=18000/tcp
 ```
 
 该路径用于验证跨虚拟机访问，不把 Docker bridge 地址暴露为固定入口，也不需要重建 kind 集群。port-forward 会话在 Pod 滚动更新时可能中断，需要确认 Pod Ready 后重新建立。
+
+## 实际结果
+
+控制节点通过 `http://<NODE1_IP>:18000/health` 收到 HTTP 200 和 `{"status":"ok"}`。验证结束后 port-forward 已停止，临时防火墙端口移除命令返回成功。

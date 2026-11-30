@@ -75,4 +75,10 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/inspect-kind-app.yml
 ```
 
+`playbooks/drill-kind-pod-recovery.yml` 用显式确认变量执行一次可回退的自愈演练。它只删除 `cloud-ops` 命名空间中项目标签匹配的 Pod，等待 Deployment 自动恢复，不删除 Deployment 或 Service：
+
+```bash
+ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/drill-kind-pod-recovery.yml -e confirm_recovery_drill=true
+```
+
 `playbooks/deploy-healthcheck.yml` 部署项目自有的只读巡检脚本，检查受控节点的根分区、内存、负载、关键服务和 SELinux 状态。输出中提示注意时脚本返回非零；默认磁盘使用率阈值为 80%，可以通过脚本的第一个参数调整。脚本和部署流程尚未在实验环境验证。

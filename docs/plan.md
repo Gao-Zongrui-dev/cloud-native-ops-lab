@@ -38,7 +38,7 @@ GitHub 托管运行器执行检查、测试和镜像构建；用户主动运行�
 
 ### P6 监控与故障处理
 
-先用只读巡检 Playbook、Kubernetes events 和应用日志建立轻量故障定位流程，再根据资源情况评估 Prometheus、Grafana 和必要指标采集组件。完成至少三份从发现、定位到恢复验证和复盘的记录。
+先用只读巡检 Playbook、Kubernetes events 和应用日志建立轻量故障定位流程，再完成一次带显式确认的 Pod 自愈演练。根据资源情况评估 Prometheus、Grafana 和必要指标采集组件，最终形成至少三份从发现、定位到恢复验证和复盘的记录。
 
 ### P7 腾讯云实验
 

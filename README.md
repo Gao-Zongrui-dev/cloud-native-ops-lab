@@ -20,7 +20,7 @@
 8. 腾讯云短生命周期资源实验，视资格和预算决定是否实操。
 9. GitHub 作品集整理与综合演示。
 
-详见 [项目执行计划](docs/plan.md)、[环境预检](docs/preflight.md)、[Rocky 容器路线 V2](docs/project-route-v2-rocky-container.md) 和 [项目工作记录](docs/work-log.md)。
+详见 [项目执行计划](docs/plan.md)、[环境预检](docs/preflight.md)、[Rocky 容器路线 V2](docs/project-route-v2-rocky-container.md)、[项目质量基线](docs/quality-baseline.md) 和 [项目工作记录](docs/work-log.md)。
 
 Ansible 清单模板及当前状态见 [Ansible 实验](ansible/README.md)，操作和排查方法见 [运维手册](docs/operations-runbook.md)。
 

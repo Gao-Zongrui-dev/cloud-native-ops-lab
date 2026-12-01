@@ -12,13 +12,15 @@ jobs:
   app:
     name: Build and smoke test the application
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        # Pin the trusted action commit so a moving tag cannot change CI code.
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
 
@@ -38,20 +40,54 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          health_file="$(mktemp)"
+          root_file="$(mktemp)"
+          version_file="$(mktemp)"
+          trap 'rm -f "$health_file" "$root_file" "$version_file"' EXIT
+          health_ready=false
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/health >/tmp/health.json; then
+            if curl --fail --silent --show-error --noproxy '*' \
+              http://127.0.0.1:8000/health >"$health_file"; then
+              health_ready=true
               break
             fi
             sleep 2
           done
-          grep -q '"status":"ok"' /tmp/health.json
-          curl --fail --silent http://127.0.0.1:8000/ | grep -q '"service":"cloud-ops-lab"'
-          curl --fail --silent http://127.0.0.1:8000/version | grep -q '"version":"ci"'
+          if [[ "$health_ready" != true ]]; then
+            echo "The health endpoint did not become ready within 60 seconds." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --noproxy '*' \
+            http://127.0.0.1:8000/ >"$root_file"
+          curl --fail --silent --show-error --noproxy '*' \
+            http://127.0.0.1:8000/version >"$version_file"
+          python - "$health_file" "$root_file" "$version_file" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          def read_json(path: str) -> dict[str, str]:
+              with Path(path).open(encoding="utf-8") as stream:
+                  return json.load(stream)
+
+          health, root, version = [read_json(path) for path in sys.argv[1:]]
+          if health != {"status": "ok"}:
+              raise SystemExit(f"Unexpected health response: {health!r}")
+          if root.get("service") != "cloud-ops-lab":
+              raise SystemExit(f"Unexpected root response: {root!r}")
+          if version.get("version") != "ci":
+              raise SystemExit(f"Unexpected version response: {version!r}")
+          PY
 
       - name: Show container logs
         if: always()
-        run: docker logs cloud-ops-lab-ci
+        run: |
+          if docker container inspect cloud-ops-lab-ci >/dev/null 2>&1; then
+            docker logs --tail 100 cloud-ops-lab-ci
+          else
+            echo 'The test container was not created.' >&2
+          fi
 
       - name: Remove the test container
         if: always()
-        run: docker rm --force cloud-ops-lab-ci
+        run: docker rm --force cloud-ops-lab-ci 2>/dev/null || true

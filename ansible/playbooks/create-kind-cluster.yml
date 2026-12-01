@@ -15,6 +15,7 @@
         fail_msg: "This Playbook is restricted to cloud-ops-node1."
 
   tasks:
+    # This check makes reruns safe and avoids replacing an existing cluster.
     - name: Check for an existing kind cluster
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters

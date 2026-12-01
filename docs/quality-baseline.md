@@ -1,0 +1,42 @@
+# 项目质量基线
+
+这份基线把项目中的工程约定写成可以检查的规则。它服务于个人作品集和实验复现，不把实验环境包装成生产高可用系统。
+
+## Ansible
+
+- 使用完整的 `ansible.builtin` 或集合模块名称，减少模块来源歧义。
+- 会修改主机或集群的 Playbook 在 `pre_tasks` 中限制目标主机。旧 Rocky 三节点集群不属于本项目清单。
+- 读取类任务使用 `changed_when: false`。确实每次执行都会构建或重启的实验步骤明确说明原因。
+- 可恢复的破坏性演练必须使用显式确认变量。自愈演练要求 `confirm_recovery_drill=true`。
+- 文件同步以控制节点仓库为唯一源，避免 Playbook 内嵌第二份应用源码。
+- 任务名称说明意图，注释只解释选择原因、边界或不明显的副作用，不重复任务名称。
+
+## 应用与容器
+
+- 应用代码保持小而明确，函数包含类型标注和必要的 docstring。
+- 版本由 `APP_VERSION` 注入，镜像可以在不同环境复用。
+- 容器以 UID 10001 的非 root 用户运行，删除 Linux capabilities，并禁止权限提升。
+- Dockerfile 先安装依赖再复制源代码，以保留依赖层缓存；健康检查与 Kubernetes 探针使用同一个 `/health` 语义。
+- 日志写入标准输出，便于 Docker 和 Kubernetes 直接采集。
+
+## Kubernetes
+
+- Deployment、Service 和 Namespace 分离，资源文件按依赖顺序应用。
+- 本地 kind 使用 `imagePullPolicy: Never`，由 Playbook 明确加载本地镜像。
+- Deployment 设置资源 requests/limits、readinessProbe、livenessProbe 和非 root 安全上下文。
+- 入口层保持可替换。ClusterIP 是应用内部服务，NodePort 和临时 port-forward 用于实验验证。
+- 发生滚动更新后重新确认 Pod Ready，再建立新的 port-forward。
+
+## CI
+
+- 工作流只申请 `contents: read` 权限。
+- 使用完整提交 SHA 固定官方 actions，并在行尾保留对应版本注释；升级时先核对上游发布记录和兼容的 runner 版本。
+- 先编译 Python 源码，再构建镜像和启动容器，最后验证 `/`、`/health`、`/version`。
+- 健康检查设置明确超时，失败时保留容器日志，结束后清理测试容器。
+
+## 文档与证据
+
+- README 只描述已经完成或明确标记为待完成的内容。
+- 工作记录保留命令结果、阶段、失败原因和恢复方式，真实地址和凭据不进入公开仓库。
+- 故障记录按现象、判断、操作、验证和清理组织，读者可以复现排查路径。
+- 代码注释以你的实际取舍为中心，解释为什么采用某个实现和它的适用边界。

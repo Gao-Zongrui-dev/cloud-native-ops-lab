@@ -2,6 +2,14 @@
 
 项目以 Kubernetes 和容器平台运维为主线，兼顾 DevOps、云平台运维和初级 SRE。每阶段形成独立文档、实际验证结果和可回退版本；不把未来规划标成已完成。
 
+## 当前验收状态
+
+- P0–P3 已完成，包含 Rocky 两节点基础运维、Docker Engine、FastAPI、kind、Deployment、Service、升级、回滚和自愈演练。
+- P4 已完成，包含 NodePort 本机验证和通过 node1 宿主机临时端口转发的跨虚拟机访问验证。Gateway API 控制器尚未安装。
+- P5 已完成，GitHub Actions 已在 `master` 分支验证 Python 编译、Docker 构建、容器启动和接口冒烟测试。
+- P6 已完成轻量阶段，包含只读巡检和 Pod 自愈演练。完整 Prometheus/Grafana 监控栈尚未安装。
+- P7 尚未开始，云资源实验必须先核对资格、预算和销毁路径。
+
 ## 共同完成标准
 
 - 记录环境、版本、操作步骤、预期结果和实际结果。
@@ -26,7 +34,7 @@
 
 ### P3 Kubernetes 运维
 
-关闭不需要的 VMware 虚拟机，使用 kind 单节点。完成 Deployment、Service、ConfigMap、占位 Secret、探针、资源限制、升级和回滚。练习镜像拉取、启动、探针、服务选择器和调度故障。
+关闭不需要的 VMware 虚拟机，使用 kind 单节点。已完成 Deployment、Service、探针、资源限制、升级和回滚。ConfigMap 与占位 Secret 仍待应用引入需要它们的配置后再补充，当前清单不伪造未使用的资源。练习镜像加载、启动、探针、服务选择器和调度故障。
 
 ### P4 入口与网络
 

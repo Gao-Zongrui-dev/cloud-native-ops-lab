@@ -15,6 +15,7 @@
         fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
 
   tasks:
+    # The control-node checkout is the single source of application files.
     - name: Create the application directory
       ansible.builtin.file:
         path: "{{ app_dir }}/src"
@@ -44,12 +45,15 @@
       args:
         chdir: "{{ app_dir }}"
       register: docker_build
+      # The Docker build is intentionally repeated so a changed source file
+      # always produces a fresh local image for this lab deployment.
       changed_when: true
 
     - name: Remove a previous project container
       ansible.builtin.command: docker rm --force cloud-ops-lab
       register: remove_container
       failed_when: false
+      # `docker rm` returns non-zero when the first deployment has no container.
       changed_when: remove_container.rc == 0
 
     - name: Start the project container

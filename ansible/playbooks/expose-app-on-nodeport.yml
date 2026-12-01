@@ -35,6 +35,8 @@
       changed_when: "'created' in nodeport_apply.stdout or 'configured' in nodeport_apply.stdout"
 
     - name: Read the kind node container IP
+      # This address is only a node1-local Docker bridge address. Cross-host
+      # access uses the documented host port-forward path instead.
       ansible.builtin.command:
         argv:
           - docker

@@ -5,6 +5,8 @@
   become: true
 
   vars:
+    # kind is pinned for repeatable lab creation. kubectl follows the current
+    # stable release because the upstream client remains compatible here.
     kind_version: v0.33.0
 
   pre_tasks:

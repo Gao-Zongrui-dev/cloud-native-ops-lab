@@ -4,6 +4,7 @@
   gather_facts: true
   become: true
   vars:
+    # Keep the zone explicit because firewalld zones are host-specific.
     cloud_ops_firewall_zone: public
 
   tasks:

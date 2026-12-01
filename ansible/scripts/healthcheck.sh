@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # Read-only checks for the project lab. Optional first argument: disk threshold percent.
-set -u
+set -u -o pipefail
 export LC_ALL=C
 
-threshold=${1:-80}
-case "$threshold" in
+if (( $# > 1 )); then
+  printf 'ERROR: provide at most one disk threshold argument\n' >&2
+  exit 2
+fi
+
+threshold_input=${1:-80}
+case "$threshold_input" in
   ''|*[!0-9]*) printf 'ERROR: disk threshold must be an integer from 1 to 100\n' >&2; exit 2 ;;
 esac
+# Force base-10 parsing so values such as 08 do not trigger Bash octal parsing.
+threshold=$((10#$threshold_input))
 if (( threshold < 1 || threshold > 100 )); then
   printf 'ERROR: disk threshold must be an integer from 1 to 100\n' >&2
   exit 2

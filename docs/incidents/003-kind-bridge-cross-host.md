@@ -2,11 +2,11 @@
 
 ## 现象
 
-在 node1 上，NodePort Service 通过 kind 控制面容器地址 `172.18.0.2:30080` 请求 `/health` 返回 `{"status":"ok"}`。从控制节点请求同一地址时，curl 返回 `Recv failure: 连接被对方重设`。
+在 node1 上，NodePort Service 通过 kind 控制面容器地址 `<KIND_NODE_IP>:30080` 请求 `/health` 返回 `{"status":"ok"}`。从控制节点请求同一地址时，curl 返回 `Recv failure: 连接被对方重设`。
 
 ## 判断
 
-`172.18.0.2` 是 node1 上 Docker 网络中的 kind 节点容器地址。它适合验证 node1 宿主机到 kind 节点的本机路径，不是 VMware 两台虚拟机之间的服务地址。该结果不表示应用 Pod、Service 或 NodePort 配置失败。
+`<KIND_NODE_IP>` 是 node1 上 Docker 网络中的 kind 节点容器地址。它适合验证 node1 宿主机到 kind 节点的本机路径，不是 VMware 两台虚拟机之间的服务地址。该结果不表示应用 Pod、Service 或 NodePort 配置失败。
 
 ## 低风险验证路径
 

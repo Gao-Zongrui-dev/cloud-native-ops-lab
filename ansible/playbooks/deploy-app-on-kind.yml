@@ -29,11 +29,14 @@
         mode: '0644'
 
     - name: Load the project image into kind
+      # The local image is loaded explicitly because the manifest uses
+      # imagePullPolicy: Never.
       ansible.builtin.command: "/usr/local/bin/kind load docker-image cloud-ops-lab:dev --name {{ kind_cluster_name }}"
       register: kind_image_load
       changed_when: true
 
     - name: Apply the Kubernetes namespace first
+      # Namespace creation must complete before namespaced resources apply.
       ansible.builtin.command: "/usr/local/bin/kubectl apply -f {{ manifest_dir }}/namespace.yml"
       register: kubectl_apply
       changed_when: true

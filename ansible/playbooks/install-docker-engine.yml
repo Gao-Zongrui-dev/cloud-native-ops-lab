@@ -12,6 +12,8 @@
         fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
 
   tasks:
+    # Docker CE is the project's documented runtime. Podman is not a fallback
+    # here because its behavior and kind integration differ.
     - name: Install repository prerequisites
       ansible.builtin.dnf:
         name: dnf-plugins-core

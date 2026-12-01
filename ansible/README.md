@@ -81,4 +81,12 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/drill-kind-pod-recovery.yml -e confirm_recovery_drill=true
 ```
 
-`playbooks/deploy-healthcheck.yml` 部署项目自有的只读巡检脚本，检查受控节点的根分区、内存、负载、关键服务和 SELinux 状态。输出中提示注意时脚本返回非零；默认磁盘使用率阈值为 80%，可以通过脚本的第一个参数调整。脚本和部署流程尚未在实验环境验证。
+`playbooks/deploy-healthcheck.yml` 部署项目自有的只读巡检脚本，检查受控节点的根分区、内存、负载、`sshd`、`chronyd`、`nginx` 和 SELinux 状态。输出中提示注意时脚本返回非零；默认磁盘使用率阈值为 80%，可以通过脚本的第一个参数调整。脚本部署和运行已在实验环境验证，曾返回 `Overall: OK`；首次传输时发现的 Windows CRLF 换行问题已改为 LF。该检查依赖受控节点提供 Bash、`systemctl`、`df`、`awk` 和 `/proc`，不执行修改系统的命令。
+
+部署后可以在控制节点通过 Ansible 运行已安装的检查脚本：
+
+```bash
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed \\
+  -m command \\
+  -a '~/.local/share/cloud-ops-lab/bin/cloud-ops-healthcheck'
+```

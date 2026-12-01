@@ -5,6 +5,7 @@
     state: present
 
 - name: Enable and start the chronyd service
+  # Keep time synchronization enabled without changing the host's time source.
   ansible.builtin.service:
     name: chronyd
     enabled: true

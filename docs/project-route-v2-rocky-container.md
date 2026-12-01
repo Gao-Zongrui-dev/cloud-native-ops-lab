@@ -262,7 +262,7 @@ Docker Engine 验证完成后，P3 仍按原计划进行。kind、kubectl 和 ki
 2. 创建单节点 kind 集群。
 3. 使用同一 Docker Engine 构建应用镜像。
 4. 使用 `kind load docker-image` 将镜像加载到集群节点。
-5. 部署 Deployment、Service、ConfigMap 和探针。
+5. 部署 Deployment、Service 和探针；ConfigMap 与 Secret 在应用出现对应配置需求后再加入。
 6. 通过 `kubectl rollout status`、`kubectl get pods`、`kubectl logs` 和端口转发验证。
 7. 做一次版本升级和回滚。
 

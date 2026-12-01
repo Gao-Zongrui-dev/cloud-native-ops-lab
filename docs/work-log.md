@@ -81,6 +81,13 @@
 - 用户执行巡检部署，结果 `ok=3 changed=2 unreachable=0 failed=0`；随后通过 Ansible 运行脚本，输出根分区 9%、内存估算 14.2%、负载 0、sshd/chronyd/nginx active、SELinux Enforcing、Overall OK。通用 command 模块显示 `CHANGED`，脚本本身返回 rc=0。
 - 用户第二次执行巡检部署时第一次遇到 SSH 连接被远端关闭，重试后成功；最终 `ok=3 changed=0 unreachable=0 failed=0`。记录为可恢复的瞬态 SSH 异常，Playbook 幂等性已验证。
 
+## 2026-11-28：FastAPI 应用准备
+
+- 创建极简 FastAPI 应用，提供 `/`、`/health`、`/version`；版本由 `APP_VERSION` 注入。
+- 创建非 root Dockerfile、健康检查和容器运行说明；尚未在本机验证 Docker 构建或接口。
+- 用户在 Windows PowerShell 运行 `docker version`：Docker Client 29.9.2 可用，context 为 `desktop-linux`；Docker Desktop Linux 引擎命名管道不存在，服务端未启动，因此尚未构建镜像。
+- Docker Desktop 启动时报告 WSL `RegisterDistro/CreateVm/0x8007273f`，涉及 Docker 自己的 `main/ext4.vhdx`，因此当前 Docker Server 未启动。尚未重置、删除或格式化 Docker/WSL 数据。
+
 ## 2026-11-29：Windows 容器后端故障与 Rocky 备用路线
 
 - 用户确认 Windows 11 家庭中文版 23H2、Build 22631，已完整重启；WSL 3.0.5.0、Linux 内核 6.18.58.1-1、默认版本 2，当前没有已注册发行版。
@@ -100,19 +107,21 @@
 - 用户通过 node1 的 `kubectl port-forward` 验证 Service，`/health` 返回 HTTP 200。将 Deployment 的 `APP_VERSION` 从 `dev` 更新为 `v2` 后 rollout 成功，`/version` 返回 `v2`；执行 `kubectl rollout undo` 后再次 rollout 成功，重新建立 port-forward 后 `/version` 恢复 `dev`。滚动更新替换 Pod 时旧 port-forward 出现 `lost connection to pod`，重新建立转发即可恢复，这是端口转发会话绑定旧 Pod 的预期现象。P3 单节点 Kubernetes 应用验证完成。
 - 新增 `.github/workflows/ci.yml`，在 GitHub 托管运行器上执行 Python 源码编译、Docker 镜像构建、容器启动和 `/`、`/health`、`/version` 冒烟验证；尚未创建 GitHub 远端或推送，因此 CI 尚未取得远端运行结果。
 - 用户推送 CI 分支触发修正提交后，GitHub Actions `Application CI` 在 `master` 分支运行成功，耗时约 25 秒。远端首次验证通过 Python 编译、Docker 构建、容器启动和三个接口冒烟测试。
-- 用户在控制节点恢复 node1 的 Ansible 公钥认证后，执行 `expose-app-on-nodeport.yml`。Playbook 语法检查通过，NodePort Service `cloud-ops-lab-nodeport` 创建成功，固定端口为 TCP 30080；Playbook 从 kind 控制面容器读取到 node1 Docker 网络地址 `172.18.0.2`，请求 `http://172.18.0.2:30080/health` 返回 `{"status":"ok"}`，结果为 `ok=8 changed=2 unreachable=0 failed=0`。这完成了 node1 宿主机到 kind 节点容器的 P4 入口基线验证。该 Docker bridge 地址不能直接视为 Windows 或控制节点可达地址，跨主机访问和 Gateway API 控制器仍未验证。
+- 用户在控制节点恢复 node1 的 Ansible 公钥认证后，执行 `expose-app-on-nodeport.yml`。Playbook 语法检查通过，NodePort Service `cloud-ops-lab-nodeport` 创建成功，固定端口为 TCP 30080；Playbook 从 kind 控制面容器读取到 node1 Docker 网络地址 `<KIND_NODE_IP>`，请求 `http://<KIND_NODE_IP>:30080/health` 返回 `{"status":"ok"}`，结果为 `ok=8 changed=2 unreachable=0 failed=0`。这完成了 node1 宿主机到 kind 节点容器的 P4 入口基线验证。该 Docker bridge 地址不能直接视为 Windows 或控制节点可达地址，跨主机访问和 Gateway API 控制器仍未验证。
 - 新增只读 `inspect-kind-app.yml`，收集 kind 节点、`cloud-ops` 命名空间中的 Pod 和 Service、最近事件、应用日志以及 node1 上的 Docker 容器状态。该 Playbook 作为 P6 的轻量故障定位起点，尚未在控制节点执行，未安装 Prometheus 或 Grafana。
 - 用户将 `inspect-kind-app.yml` 上传到控制节点并执行语法检查和实际巡检。输出显示应用 `/health` 请求持续返回 HTTP 200，kind 控制面容器处于 `Up`，历史 Docker 版 FastAPI 容器为 `Exited (0)`，Kubernetes 应用运行正常；结果为 `ok=8 changed=0 unreachable=0 failed=0`。P6 轻量只读巡检完成，完整 Prometheus/Grafana 监控栈仍未安装。
-- 用户从控制节点访问 kind 节点 Docker bridge 地址 `172.18.0.2:30080`，curl 返回 `Recv failure: 连接被对方重设`。node1 本机 NodePort 验证仍然成功，因此将该结果记录为 Docker bridge 地址的跨虚拟机不可达边界。后续采用 node1 宿主机临时端口加 `kubectl port-forward --address 0.0.0.0` 验证跨主机路径，不重建当前 kind 集群。
+- 用户从控制节点访问 kind 节点 Docker bridge 地址 `<KIND_NODE_IP>:30080`，curl 返回 `Recv failure: 连接被对方重设`。node1 本机 NodePort 验证仍然成功，因此将该结果记录为 Docker bridge 地址的跨虚拟机不可达边界。后续采用 node1 宿主机临时端口加 `kubectl port-forward --address 0.0.0.0` 验证跨主机路径，不重建当前 kind 集群。
 - 用户在 node1 临时放行 TCP 18000，并执行 `kubectl port-forward --address 0.0.0.0 --namespace cloud-ops service/cloud-ops-lab 18000:8000`。控制节点通过 node1 当前地址访问 `http://<NODE1_IP>:18000/health` 返回 HTTP 200 和 `{"status":"ok"}`。用户停止 port-forward 并执行临时防火墙规则移除，输出为 success。P4 的跨虚拟机宿主机端口转发路径验证完成，未重建 kind 集群。
 - 用户执行 `drill-kind-pod-recovery.yml -e confirm_recovery_drill=true`。演练前项目 Pod 为 `1/1 Running`，Playbook 只删除该项目 Pod；Deployment 约 8 秒内创建新 Pod，rollout 成功，恢复后的 Pod 为 `1/1 Running` 且重启次数为 0。结果为 `ok=6 changed=1 unreachable=0 failed=0`，完成一次可回退的 Kubernetes 自愈故障演练。
 
-## 2026-11-28：FastAPI 应用准备
+## 2026-12-01：规范化整改
 
-- 创建极简 FastAPI 应用，提供 `/`、`/health`、`/version`；版本由 `APP_VERSION` 注入。
-- 创建非 root Dockerfile、健康检查和容器运行说明；尚未在本机验证 Docker 构建或接口。
-- 用户在 Windows PowerShell 运行 `docker version`：Docker Client 29.9.2 可用，context 为 `desktop-linux`；Docker Desktop Linux 引擎命名管道不存在，服务端未启动，因此尚未构建镜像。
-- Docker Desktop 启动时报告 WSL `RegisterDistro/CreateVm/0x8007273f`，涉及 Docker 自己的 `main/ext4.vhdx`，因此当前 Docker Server 未启动。尚未重置、删除或格式化 Docker/WSL 数据。
+- 根据项目后续维护要求，复核既有应用、Dockerfile、Kubernetes 清单、Ansible Playbook、CI 工作流和公开文档。保留已验证行为，不以格式化改写掩盖实际运行边界。
+- 为 FastAPI 入口函数、容器运行约束、Kubernetes 本地镜像与探针、Ansible 目标保护和只读巡检补充必要注释；注释解释设计取舍和副作用，不重复代码本身。
+- 将 GitHub Actions 的官方运行时动作更新到当前受支持的 Node 24 版本线，并加强健康检查超时失败时的明确报错和临时文件清理。
+- 将 CI 使用的官方 Actions 固定到完整提交 SHA，并在工作流中保留版本注释，减少供应链和可复现性风险。
+- 新增 [项目质量基线](quality-baseline.md)，统一记录 Ansible 幂等性、显式破坏性确认、非 root 容器、Kubernetes 安全上下文、CI 最小权限和文档证据要求。
+- 本地校验通过：24 个 Ansible/Kubernetes YAML 文件可解析，GitHub Actions 工作流也已单独检查，Python 源码编译通过，`git diff --check` 无空白错误。Docker 构建仍以 Rocky node1 和 GitHub Actions 的实际结果为准。
 
 ## 后续记录格式
 

@@ -5,6 +5,7 @@
   become: false
 
   vars:
+    # Mutating tasks remain opt-in so a normal syntax/check run is harmless.
     confirm_recovery_drill: false
 
   pre_tasks:

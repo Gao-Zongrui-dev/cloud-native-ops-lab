@@ -11,6 +11,7 @@
     state: started
 
 - name: Check the default Nginx page from the managed host
+  # Verify the service locally before testing the firewalld/network path.
   ansible.builtin.uri:
     url: http://127.0.0.1/
     status_code: 200

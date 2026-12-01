@@ -49,7 +49,7 @@ Docker 备用流程会在受控节点安装 Docker CE、启动 Docker 服务，�
 - Nginx 本机成功但跨节点失败：依次检查监听地址、网络路由、活动 firewalld 区域及规则；参见 [故障演练 001](incidents/001-nginx-http-unreachable.md)。
 - kind 滚动更新后 port-forward 中断：旧端口转发绑定的 Pod 已被替换，重新确认 Pod Ready 后建立唯一的 port-forward；参见 [故障记录 002](incidents/002-kind-port-forward-rollout.md)。
 - 需要验证集群入口时，先用 NodePort Playbook 创建独立的 `cloud-ops-lab-nodeport` Service，避免改变现有 ClusterIP Service。入口验证在 node1 上使用 kind 节点容器 IP 和 TCP 30080，确认返回 `/health` 后再考虑增加 Ingress 或 Gateway 控制器。
-- 当前 NodePort 验证结果为 kind 节点容器地址 `172.18.0.2:30080` 返回 `{"status":"ok"}`。该地址属于 node1 的 Docker 网络，只证明 node1 宿主机到 kind 节点的路径可用。Windows 或控制节点跨主机访问需要后续增加 kind 端口映射或使用明确的宿主机转发，不应把 `172.18.0.2` 写成公开固定地址。
+- 当前 NodePort 验证结果为 kind 节点容器地址 `<KIND_NODE_IP>:30080` 返回 `{"status":"ok"}`。该地址属于 node1 的 Docker 网络，只证明 node1 宿主机到 kind 节点的路径可用。Windows 或控制节点跨主机访问需要后续增加 kind 端口映射或使用明确的宿主机转发，不应把 `<KIND_NODE_IP>` 写成公开固定地址。
 - 如果控制节点访问 kind Docker bridge 地址被重置，使用 [故障记录 003](incidents/003-kind-bridge-cross-host.md) 中的临时 node1 宿主机端口和 `kubectl port-forward --address 0.0.0.0` 验证跨虚拟机路径。验证结束后撤销临时 firewalld 端口，避免把实验端口长期暴露。
 - 资源有限时先执行 `inspect-kind-app.yml` 收集节点、Pod、Service、事件、应用日志和 Docker 容器快照；这一步只读，不安装完整监控栈。根据快照定位问题后，再决定是否需要额外的指标组件。
 - 需要验证 Kubernetes 自愈时，使用 `drill-kind-pod-recovery.yml -e confirm_recovery_drill=true`。它只删除项目 Pod，等待 Deployment 恢复，并输出演练前后的 Pod 状态；演练前应确认当前应用确实是 `cloud-ops` 命名空间中的目标。

@@ -12,6 +12,8 @@
         fail_msg: "This Playbook is restricted to cloud-ops-node1."
 
   tasks:
+    # Every task in this playbook is read-only. It is safe to run during an
+    # incident before making a recovery change.
     - name: Read Kubernetes nodes
       ansible.builtin.command: /usr/local/bin/kubectl get nodes -o wide
       register: kubernetes_nodes

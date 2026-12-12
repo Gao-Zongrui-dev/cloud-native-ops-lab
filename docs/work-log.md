@@ -181,6 +181,13 @@
 - 移除未被流程使用的环境模板以及未实操的公有云实现和对应 CI 测试步骤；保留 [公有云生命周期方案](cloud-lifecycle.md) 与过去实际的离线验证证据，代码可从历史提交恢复。真实入口、监控、CI 发布和故障复盘保留。
 - 清理工作区历史传输包、临时工具、缓存、重复解包副本，约 199.21 MiB；控制节点清理校验工具、云配置验证沙箱、历史传输包及已核对 SHA-256 的转存副本，逻辑大小约 970.85 MiB。保留正式 CI ZIP、网络故障备用构建的上游制品、虚拟机数据和必要的私有认证材料；未使用全局 Docker 清理、未删除集群。
 
+### 最终现场复查
+
+- 恢复控制节点至 node1 的临时认证后，Ansible ping 返回 `pong`。修订后的只读巡检实测 `ok=11 changed=0 unreachable=0 failed=0`，实际主机名、独立 kind 集群及固定 context 断言通过。
+- 复跑既有集群检查，确认创建任务跳过，结果 `ok=10 changed=0 skipped=1 failed=0`。仅执行应用部署 Playbook 的只读验收末段，三接口及版本断言通过，`ok=7 changed=0 failed=0`。单独执行修订后自愈演练的只读前置任务，目标 Deployment/ReplicaSet/Pod 所有权检查及版本读取通过，`ok=14 changed=0 failed=0`；未删除 Pod 或再次制造中断。node1 经 NodePort 请求健康接口返回 `{"status":"ok"}`。
+- 清理 node1 上已退出、无任何挂载的旧单机 Docker 实验容器，以及全零提交的本地验证制品、重复正式 ZIP、历史传输包和 Python 缓存，共 111,856,365 字节（约 106.67 MiB，不计容器空间）。保留正式发布解包制品、基线镜像、kind 集群和经校验的上游构建资料，没有删除集群镜像或在运行中的资源。三处清理文件逻辑大小合计约 1.25 GiB。
+- 清理后复核：kind 节点 Ready，Deployment 1/1，应用 Pod 1/1 Running 且重启 0，ClusterIP/NodePort 正常。仍在上次回滚的 revision 7，三个接口通过、版本为 `dev`；Prometheus、Blackbox Exporter、Grafana 均为 1/1 Running，探测 `up=1`、`probe_success=1`、HTTP 200，Grafana 数据库 `ok`，当前告警列表为空。未重建集群或重新发布。本版现场复查通过。
+
 ## 后续记录格式
 
 每次增加日期、目标、变更文件或操作、实际结果、遇到的问题和下一步。敏感输出不写入仓库；演练数据需脱敏。

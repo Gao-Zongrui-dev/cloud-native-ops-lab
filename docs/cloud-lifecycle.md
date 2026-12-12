@@ -2,7 +2,7 @@
 
 目的：用 OpenTofu 管理一台临时云服务器，从计划、创建、状态核对直到销毁。与本地 Kubernetes 实验独立，验证云资源自动化和成本控制。
 
-当前状态：配置已编写，尚未在腾讯云账号下执行。未产生云资源费用。
+当前状态：在 Rocky 控制节点使用 OpenTofu 1.13.11 完成格式检查、Provider 初始化和配置验证，返回 `Success! The configuration is valid.`。尚未使用腾讯云账号执行计划、创建或销毁，未产生云资源费用。
 
 ## 资源范围与费用
 
@@ -32,7 +32,7 @@ export TENCENTCLOUD_SECRET_ID TENCENTCLOUD_SECRET_KEY
 bash create.sh
 ```
 
-如使用临时凭据，还要以相同方式配置 `TENCENTCLOUD_SECURITY_TOKEN`。`create.sh` 默认只执行计划，先完成初始化和配置验证，再显示拟创建的资源。首次执行 `tofu init` 后保留生成的 provider lock 文件，后续执行以此版本为准。
+如使用临时凭据，还要以相同方式配置 `TENCENTCLOUD_SECURITY_TOKEN`。`create.sh` 默认只执行计划，先完成初始化和配置验证，再显示拟创建的资源。仓库保留实际初始化生成的 `.terraform.lock.hcl`，后续执行以此版本和包校验值为准。此次安装时 Registry 未提供该 Provider 的 GPG 公钥，OpenTofu 跳过签名验证并生成包校验记录；不将此结果表述为独立签名验证通过。
 
 检查计划应仅包含本项目定义的五个资源对象（包括安全组规则集），确认无公网地址、附加磁盘、已有资源修改及销毁操作。计划输出可能包含 ID 和私有地址，公开记录只保留脱敏后的资源数量、计费模式与结果。
 
@@ -65,7 +65,7 @@ unset TENCENTCLOUD_SECRET_ID TENCENTCLOUD_SECRET_KEY TENCENTCLOUD_SECURITY_TOKEN
 ## 验收记录
 
 - 账号资格、报价、预估使用时长：待确认。
-- Provider 初始化、配置验证、计划资源：待实测。
+- Provider 初始化及配置验证：Rocky Linux 实测通过；真实账号计划资源：待确认。
 - 创建结果、主机状态、实际销毁与账单：待实测。
 
 参考：[OpenTofu Provider 版本说明](https://search.opentofu.org/provider/opentofu/tencentcloud/v1.83.17)、[OpenTofu 操作流程](https://opentofu.org/docs/cli/run/)。

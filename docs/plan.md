@@ -8,7 +8,7 @@
 - P4 NodePort 本机访问和跨虚拟机临时端口转发已验证；Gateway API 路由与故障演练待实测。
 - P5 早期 GitHub Actions 已在 `master` 分支通过；从 CI 制品发布指定版本及回滚的流程待实测。
 - P6 只读巡检和 Pod 自愈演练已验证；Prometheus/Grafana 监控实验待实测。
-- P7 OpenTofu 配置及操作流程已准备，账号资格、实际报价、创建和销毁待核对。
+- P7 OpenTofu 配置已在 Rocky 控制节点完成 Provider 初始化与配置验证，账号资格、实际报价、真实计划、创建和销毁待核对。
 - P8 演示手册已准备，完整复现、录屏及最终证据待整理。
 
 ## 共同完成标准

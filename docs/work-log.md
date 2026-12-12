@@ -133,6 +133,7 @@
 - 更新 README 架构与状态、各操作手册和质量基线；区分此前实际验收、待执行步骤与预期结果。修正文档中的私有路径、命令续行及自愈时间表述。
 - 本地检查：38 个 YAML 文件、5 个 Bash 脚本、2 个 Python 源文件、1 个 JSON 文件可解析，文档内部链接均存在；发布脚本通过模拟制品校验、篡改拒绝和模拟发布/回退检查。远端 Gateway、CI 制品发布、监控及云资源流程仍须实际验收。
 - Rocky 控制节点恢复在线，新扩展文件已同步到该节点；Bash 语法及 Python 编译通过。使用 OpenTofu 1.13.11 核对腾讯云配置：Provider 1.83.17 安装成功、`fmt -check` 及 `validate` 通过，保留实际生成的 Provider lock 文件。Registry 未提供该 Provider 的 GPG 公钥，未执行签名验证。尚未使用云账号，不产生云资源费用。
+- 在控制节点用 kubectl v1.37.3（Kustomize v5.8.1）渲染监控目录，生成 5 个 ConfigMap、3 个 Deployment 和 3 个 Service；该检查尚未部署集群资源。
 
 ## 后续记录格式
 

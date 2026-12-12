@@ -1,5 +1,7 @@
 # 应用监控实验
 
+当前验收：在 Rocky 控制节点用 kubectl v1.37.3 执行 `kubectl kustomize` 成功，生成 5 个 ConfigMap、3 个 Deployment 和 3 个 Service；node1 的镜像启动、指标采集、告警及恢复仍待实测。
+
 ## 范围与资源
 
 监控单节点 kind 中现有 FastAPI Service 的可用性。Prometheus 定期调用 Blackbox Exporter，后者从集群内请求应用的 `/health`；Grafana 从 Prometheus 查询指标。健康探测同时检查 HTTP 200 和响应体中的 `status=ok`。

@@ -1,9 +1,0 @@
-# Replace these placeholders with values verified in the cloud console.
-region            = "<REGION>"
-availability_zone = "<ZONE>"
-instance_type     = "<INSTANCE_TYPE>"
-image_id          = "<LINUX_IMAGE_ID>"
-system_disk_type  = "<SYSTEM_DISK_TYPE>"
-# Example only; select the smallest quoted system disk supported by the image.
-system_disk_size  = 20
-key_id            = "<EXISTING_KEY_ID>"

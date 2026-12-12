@@ -12,7 +12,7 @@
 
 **发布验收：** [GitHub Actions #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028) 生成的镜像通过摘要校验后导入 kind，完成发布、三接口检查、重复发布及回滚。Deployment revision 从 5 更新至 6，重复发布保持 6，回滚后 revision 为 7，应用恢复为健康的 `dev` 版本。详见 [发布与回滚记录](docs/release-runbook.md#5-验收情况)。
 
-**后续扩展：** 腾讯云 OpenTofu 配置已完成初始化和验证及离线计划保护测试；实际云资源创建和销毁、全新虚拟机重建及演示录像不属于本版验收范围，尚未实测。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
+**后续扩展：** 腾讯云/OpenTofu 仅保留 [生命周期方案](docs/cloud-lifecycle.md)；此前离线验证过的实现可从 Git 历史恢复，不是本版运行依赖。实际云资源创建和销毁、全新虚拟机重建及演示录像尚未实测。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
 
 ## 实验架构
 
@@ -42,7 +42,7 @@ flowchart LR
 7. 监控、日志和故障演练。
 8. 作品集整理与现有环境综合验收。
 
-腾讯云短生命周期资源实验作为独立扩展保留，不是本地交付闭环的依赖。
+腾讯云短生命周期资源实验仅保留独立方案，不是本地交付闭环的依赖。
 
 详见 [项目执行计划](docs/plan.md)、[环境预检](docs/preflight.md)、[Rocky 容器路线 V2](docs/project-route-v2-rocky-container.md)、[项目质量基线](docs/quality-baseline.md)、[项目演示脚本](docs/demo-runbook.md) 和 [项目工作记录](docs/work-log.md)。
 
@@ -52,7 +52,7 @@ flowchart LR
 - [Gateway API 路由及故障演练](docs/gateway-runbook.md)
 - [CI 镜像制品发布及回滚](docs/release-runbook.md)
 - [Prometheus/Grafana 监控与恢复演练](docs/monitoring-runbook.md)
-- [腾讯云 CVM 生命周期与成本控制](docs/cloud-lifecycle.md)
+- [腾讯云 CVM 生命周期与成本控制（后续方案）](docs/cloud-lifecycle.md)
 - [项目综合演示](docs/demo-runbook.md)、[综合验收清单](docs/acceptance-checklist.md)
 
 ## 范围与限制

@@ -4,6 +4,12 @@
   gather_facts: true
   become: false
 
+  environment:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_CONTEXT: ''
+    KIND_EXPERIMENTAL_PROVIDER: docker
+    KUBECONFIG: /home/ops/.kube/config
+
   vars:
     kind_cluster_name: cloud-ops-lab
     manifest_dir: /home/ops/cloud-ops-lab/k8s
@@ -13,7 +19,23 @@
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
+          - ansible_facts['hostname'] == 'cloud-ops-node1'
+          - kind_cluster_name == 'cloud-ops-lab'
         fail_msg: "This Playbook is restricted to cloud-ops-node1."
+
+    - name: Verify the dedicated kind cluster is the only local cluster
+      ansible.builtin.command: /usr/local/bin/kind get clusters
+      register: kind_clusters
+      changed_when: false
+      check_mode: false
+      failed_when: kind_clusters.rc != 0 or kind_clusters.stdout_lines != ['cloud-ops-lab']
+
+    - name: Read nodes through the project context
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
+      register: project_nodes
+      changed_when: false
+      check_mode: false
+      failed_when: project_nodes.rc != 0 or project_nodes.stdout_lines != ['node/cloud-ops-lab-control-plane']
 
   tasks:
     - name: Create the Kubernetes manifest directory
@@ -37,38 +59,64 @@
 
     - name: Apply the Kubernetes namespace first
       # Namespace creation must complete before namespaced resources apply.
-      ansible.builtin.command: "/usr/local/bin/kubectl apply -f {{ manifest_dir }}/namespace.yml"
+      ansible.builtin.command: "/usr/local/bin/kubectl --context kind-cloud-ops-lab apply -f {{ manifest_dir }}/namespace.yml"
       register: kubectl_apply
-      changed_when: true
+      changed_when: "'created' in kubectl_apply.stdout or 'configured' in kubectl_apply.stdout"
 
     - name: Apply the application manifests
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl apply
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab apply
         -f {{ manifest_dir }}/deployment.yml
         -f {{ manifest_dir }}/service.yml
       register: kubectl_app_apply
-      changed_when: true
+      changed_when: "'created' in kubectl_app_apply.stdout or 'configured' in kubectl_app_apply.stdout"
 
     - name: Wait for the application rollout
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl rollout status deployment/cloud-ops-lab
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab rollout status deployment/cloud-ops-lab
         --namespace cloud-ops --timeout=120s
       register: rollout_status
       changed_when: false
 
     - name: Verify the application Pod
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl get pods --namespace cloud-ops
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab get pods --namespace cloud-ops
         -l app.kubernetes.io/name=cloud-ops-lab -o wide
       register: app_pods
       changed_when: false
 
     - name: Verify the application Service
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl get service cloud-ops-lab
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab get service cloud-ops-lab
         --namespace cloud-ops
       register: app_service
       changed_when: false
+
+    # Test the real Service through the authenticated API proxy, rather than
+    # treating a successful rollout or a Service object alone as HTTP success.
+    - name: Request each application endpoint
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/kubectl
+          - --context
+          - kind-cloud-ops-lab
+          - get
+          - --raw
+          - "/api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/{{ item }}"
+          - --request-timeout=5s
+      loop: ['health', '', 'version']
+      register: endpoint_checks
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: endpoint_checks.rc == 0
+
+    - name: Assert health, service identity and development version
+      ansible.builtin.assert:
+        that:
+          - "(endpoint_checks.results[0].stdout | from_json) == {'status': 'ok'}"
+          - "(endpoint_checks.results[1].stdout | from_json) == {'service': 'cloud-ops-lab', 'version': 'dev'}"
+          - "(endpoint_checks.results[2].stdout | from_json) == {'version': 'dev'}"
 
     - name: Report the Kubernetes deployment
       ansible.builtin.debug:

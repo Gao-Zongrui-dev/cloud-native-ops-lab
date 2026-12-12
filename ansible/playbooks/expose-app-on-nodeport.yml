@@ -4,25 +4,46 @@
   gather_facts: false
   become: false
 
+  environment:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_CONTEXT: ''
+    KIND_EXPERIMENTAL_PROVIDER: docker
+    KUBECONFIG: /home/ops/.kube/config
+
   vars:
     manifest_dir: /home/ops/cloud-ops-lab/k8s
     nodeport_manifest: service-nodeport.yml
     kind_node_container: cloud-ops-lab-control-plane
 
   pre_tasks:
+    - name: Read the managed host name
+      ansible.builtin.command: hostname -s
+      register: actual_hostname
+      changed_when: false
+      check_mode: false
+
     - name: Refuse to run outside the new project node
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
+          - actual_hostname.stdout | trim == 'cloud-ops-node1'
         fail_msg: "This Playbook is restricted to cloud-ops-node1."
 
-  tasks:
-    - name: Verify the project kind cluster exists
+    - name: Verify the dedicated kind cluster is the only local cluster
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters
       changed_when: false
-      failed_when: "'cloud-ops-lab' not in kind_clusters.stdout_lines"
+      check_mode: false
+      failed_when: kind_clusters.rc != 0 or kind_clusters.stdout_lines != ['cloud-ops-lab']
 
+    - name: Read nodes through the project context
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
+      register: project_nodes
+      changed_when: false
+      check_mode: false
+      failed_when: project_nodes.rc != 0 or project_nodes.stdout_lines != ['node/cloud-ops-lab-control-plane']
+
+  tasks:
     - name: Copy the NodePort manifest to the managed node
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../k8s/{{ nodeport_manifest }}"
@@ -30,7 +51,7 @@
         mode: '0644'
 
     - name: Apply the NodePort Service
-      ansible.builtin.command: "/usr/local/bin/kubectl apply -f {{ manifest_dir }}/{{ nodeport_manifest }}"
+      ansible.builtin.command: "/usr/local/bin/kubectl --context kind-cloud-ops-lab apply -f {{ manifest_dir }}/{{ nodeport_manifest }}"
       register: nodeport_apply
       changed_when: "'created' in nodeport_apply.stdout or 'configured' in nodeport_apply.stdout"
 
@@ -49,7 +70,7 @@
 
     - name: Verify the NodePort Service object
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl get service cloud-ops-lab-nodeport
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab get service cloud-ops-lab-nodeport
         --namespace cloud-ops -o wide
       register: nodeport_service
       changed_when: false

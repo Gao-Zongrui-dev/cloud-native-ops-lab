@@ -4,11 +4,16 @@
   gather_facts: true
   become: true
 
+  environment:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_CONTEXT: ''
+
   pre_tasks:
     - name: Refuse to run outside the new project node
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
+          - ansible_facts['hostname'] == 'cloud-ops-node1'
         fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
 
   tasks:

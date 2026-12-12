@@ -6,6 +6,8 @@ Ansible 在 `cloud-ops-control` 上运行，通过 SSH 管理 `cloud-ops-node1`�
 
 控制节点已通过 Rocky Linux AppStream 安装 Ansible Core 2.14.18。实验环境的私有清单位于控制节点 `~/cloud-ops-lab/inventory/inventory.local.yml`，其中的地址可能随 DHCP 变化，不应提交公开仓库。该清单已通过解析和 `ansible -m ping` 连接检查。
 
+从仓库同步时，控制节点目录须包含 `playbooks/`、`roles/`、`collections/`、`scripts/healthcheck.sh`（来自 `ansible/scripts/`）和根目录的 `app/`、`k8s/`。本项目的 Kubernetes Playbook 使用固定 context `kind-cloud-ops-lab`，验证受控主机实际名称及独立单节点集群，不操作其他集群。
+
 在控制节点的交互式会话中，加载受保护的项目密钥（如果当前会话已加载则无需重复）：
 
 ```bash
@@ -63,6 +65,8 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/deploy-app-on-kind.yml
 ```
 
+部署检查以实际 Service 的 `/health`、`/` 和 `/version` 响应为准。由 Docker 单容器阶段转入 Kubernetes 后，可在 node1 核实同名容器确实使用项目镜像再停止它，避免同时用两条路径运行应用；保留 `cloud-ops-lab:dev` 镜像作为 kind 的基线，不执行全局镜像清理。
+
 `playbooks/expose-app-on-nodeport.yml` 会创建独立的 `cloud-ops-lab-nodeport` Service，使用固定 TCP 30080 入口。它保留现有 ClusterIP Service 不变，并在 node1 上通过 kind 节点容器地址请求 `/health`，用于低资源环境下的入口路径验证。当前验证覆盖 node1 宿主机到 kind 节点容器的路径，Docker bridge 地址不能直接作为 Windows 或控制节点的跨主机访问地址：
 
 ```bash
@@ -75,7 +79,7 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/inspect-kind-app.yml
 ```
 
-`playbooks/drill-kind-pod-recovery.yml` 用显式确认变量执行一次可回退的自愈演练。它只删除 `cloud-ops` 命名空间中项目标签匹配的 Pod，等待 Deployment 自动恢复，不删除 Deployment 或 Service：
+`playbooks/drill-kind-pod-recovery.yml` 用显式确认变量执行一次自愈演练。通过项目 Deployment 的 UID 核对 ReplicaSet 与单个 Pod 的所有权，删除已确认的 Pod，等待 Deployment 自动恢复并检查健康和版本，不删除 Deployment 或 Service；单副本演练可能短暂中断：
 
 ```bash
 ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/drill-kind-pod-recovery.yml -e confirm_recovery_drill=true

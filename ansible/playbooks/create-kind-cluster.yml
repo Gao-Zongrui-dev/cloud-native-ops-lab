@@ -4,6 +4,12 @@
   gather_facts: true
   become: false
 
+  environment:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_CONTEXT: ''
+    KIND_EXPERIMENTAL_PROVIDER: docker
+    KUBECONFIG: /home/ops/.kube/config
+
   vars:
     kind_cluster_name: cloud-ops-lab
 
@@ -12,6 +18,8 @@
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
+          - ansible_facts['hostname'] == 'cloud-ops-node1'
+          - kind_cluster_name == 'cloud-ops-lab'
         fail_msg: "This Playbook is restricted to cloud-ops-node1."
 
   tasks:
@@ -20,20 +28,44 @@
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters
       changed_when: false
+      check_mode: false
+
+    - name: Refuse to create or reuse a cluster on a shared kind host
+      ansible.builtin.assert:
+        that:
+          - kind_clusters.stdout_lines in [[], ['cloud-ops-lab']]
+        fail_msg: "Only the dedicated cloud-ops-lab kind cluster may exist on this node."
 
     - name: Create the project kind cluster
-      ansible.builtin.command: "/usr/local/bin/kind create cluster --name {{ kind_cluster_name }}"
+      ansible.builtin.command: "/usr/local/bin/kind create cluster --name {{ kind_cluster_name }} --wait 120s"
       when: kind_cluster_name not in kind_clusters.stdout_lines
       register: kind_create
       changed_when: true
 
     - name: Verify the Kubernetes control plane
-      ansible.builtin.command: /usr/local/bin/kubectl cluster-info
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab cluster-info
       register: cluster_info
       changed_when: false
 
+    - name: Confirm context addresses only the expected single node
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
+      register: project_nodes
+      changed_when: false
+
+    - name: Refuse to continue with an unexpected cluster
+      ansible.builtin.assert:
+        that:
+          - project_nodes.stdout_lines == ['node/cloud-ops-lab-control-plane']
+        fail_msg: "The project context does not identify the expected single-node kind cluster."
+
+    - name: Wait for the project node to be Ready
+      ansible.builtin.command: >-
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab wait --for=condition=Ready
+        node/cloud-ops-lab-control-plane --timeout=120s
+      changed_when: false
+
     - name: Verify the kind node
-      ansible.builtin.command: /usr/local/bin/kubectl get nodes -o wide
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o wide
       register: cluster_nodes
       changed_when: false
 

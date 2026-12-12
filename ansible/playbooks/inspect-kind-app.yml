@@ -4,41 +4,68 @@
   gather_facts: false
   become: false
 
+  environment:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_CONTEXT: ''
+    KIND_EXPERIMENTAL_PROVIDER: docker
+    KUBECONFIG: /home/ops/.kube/config
+
   pre_tasks:
+    - name: Read the managed host name
+      ansible.builtin.command: hostname -s
+      register: actual_hostname
+      changed_when: false
+      check_mode: false
+
     - name: Refuse to run outside the new project node
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
+          - actual_hostname.stdout | trim == 'cloud-ops-node1'
         fail_msg: "This Playbook is restricted to cloud-ops-node1."
+
+    - name: Verify the dedicated kind cluster is the only local cluster
+      ansible.builtin.command: /usr/local/bin/kind get clusters
+      register: kind_clusters
+      changed_when: false
+      check_mode: false
+      failed_when: kind_clusters.rc != 0 or kind_clusters.stdout_lines != ['cloud-ops-lab']
+
+    - name: Read nodes through the project context
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
+      register: project_nodes
+      changed_when: false
+      check_mode: false
+      failed_when: project_nodes.rc != 0 or project_nodes.stdout_lines != ['node/cloud-ops-lab-control-plane']
 
   tasks:
     # Every task in this playbook is read-only. It is safe to run during an
     # incident before making a recovery change.
     - name: Read Kubernetes nodes
-      ansible.builtin.command: /usr/local/bin/kubectl get nodes -o wide
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o wide
       register: kubernetes_nodes
       changed_when: false
 
     - name: Read application Pods
-      ansible.builtin.command: /usr/local/bin/kubectl get pods --namespace cloud-ops -o wide
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get pods --namespace cloud-ops -o wide
       register: application_pods
       changed_when: false
 
     - name: Read application Services
-      ansible.builtin.command: /usr/local/bin/kubectl get services --namespace cloud-ops
+      ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get services --namespace cloud-ops
       register: application_services
       changed_when: false
 
     - name: Read recent Kubernetes events
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl get events --all-namespaces
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab get events --all-namespaces
         --sort-by=.lastTimestamp
       register: kubernetes_events
       changed_when: false
 
     - name: Read recent application logs
       ansible.builtin.command: >-
-        /usr/local/bin/kubectl logs --namespace cloud-ops
+        /usr/local/bin/kubectl --context kind-cloud-ops-lab logs --namespace cloud-ops
         deployment/cloud-ops-lab --tail=20
       register: application_logs
       changed_when: false

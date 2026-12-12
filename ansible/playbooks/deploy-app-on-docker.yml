@@ -4,6 +4,10 @@
   gather_facts: true
   become: true
 
+  environment:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_CONTEXT: ''
+
   vars:
     app_dir: /home/ops/.local/share/cloud-ops-lab/app
 
@@ -12,7 +16,29 @@
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
+          - ansible_facts['hostname'] == 'cloud-ops-node1'
         fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
+
+    - name: Check ownership of a same-named existing container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - container
+          - ls
+          - --all
+          - --filter
+          - 'name=^/cloud-ops-lab$'
+          - --format
+          - "{{ '{{.Image}}' }}"
+      register: existing_app_container
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse to replace an unrelated container
+      ansible.builtin.assert:
+        that:
+          - existing_app_container.stdout_lines == [] or existing_app_container.stdout_lines == ['cloud-ops-lab:dev']
+        fail_msg: "A same-named container does not use the expected project image. Inspect it before deployment."
 
   tasks:
     # The control-node checkout is the single source of application files.
@@ -51,10 +77,8 @@
 
     - name: Remove a previous project container
       ansible.builtin.command: docker rm --force cloud-ops-lab
-      register: remove_container
-      failed_when: false
-      # `docker rm` returns non-zero when the first deployment has no container.
-      changed_when: remove_container.rc == 0
+      when: existing_app_container.stdout_lines | length == 1
+      changed_when: true
 
     - name: Start the project container
       ansible.builtin.command: >-
@@ -84,10 +108,26 @@
         use_proxy: false
       register: version_response
 
+    - name: Verify the application root endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/
+        status_code: 200
+        use_proxy: false
+      register: root_response
+
     - name: Verify the service runs as a non-root user
-      ansible.builtin.command: docker exec cloud-ops-lab id
+      ansible.builtin.command: docker exec cloud-ops-lab id -u
       register: container_user
       changed_when: false
+
+    - name: Assert the service identity, version and runtime user
+      ansible.builtin.assert:
+        that:
+          - health_response.json.status == 'ok'
+          - version_response.json.version == 'dev'
+          - root_response.json.service == 'cloud-ops-lab'
+          - root_response.json.version == 'dev'
+          - container_user.stdout | trim == '10001'
 
     - name: Report the deployment result
       ansible.builtin.debug:

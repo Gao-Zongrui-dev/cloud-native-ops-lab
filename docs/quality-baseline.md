@@ -5,7 +5,7 @@
 ## Ansible
 
 - 使用完整的 `ansible.builtin` 或集合模块名称，减少模块来源歧义。
-- 会修改主机或集群的 Playbook 在 `pre_tasks` 中限制目标主机。旧 Rocky 三节点集群不属于本项目清单。
+- 会修改项目容器或集群的 Playbook 在 `pre_tasks` 中核对清单名和实际主机名；Kubernetes 命令固定 context，核对独立 kind 节点。旧 Rocky 三节点集群不属于本项目清单。
 - 读取类任务使用 `changed_when: false`。确实每次执行都会构建或重启的实验步骤明确说明原因。
 - 可恢复的破坏性演练必须使用显式确认变量。自愈演练要求 `confirm_recovery_drill=true`。
 - 文件同步以控制节点仓库为唯一源，避免 Playbook 内嵌第二份应用源码。
@@ -26,6 +26,7 @@
 - Deployment 设置资源 requests/limits、readinessProbe、livenessProbe 和非 root 安全上下文。
 - 入口层保持可替换。ClusterIP 是应用内部服务，NodePort 和临时 port-forward 用于实验验证。
 - 发生滚动更新后重新确认 Pod Ready，再建立新的 port-forward。
+- 不能只凭 Deployment rollout 或 Service 对象判定成功；通过服务代理实际检查 HTTP 健康、应用身份和版本。自愈演练还应确认被替换的是项目 Pod，并确认版本没有意外变化。
 - Gateway 与监控资源放在独立目录，演练仅操作项目专用集群及资源；有中断风险的操作写明影响及回退方法。
 - 监控组件明确资源上限，优先使用 API 代理或本机绑定的转发，不为实验仪表盘开放公共端口。
 
@@ -37,7 +38,7 @@
 - 健康检查设置明确超时，失败时保留容器日志，结束后清理测试容器。
 - 发布制品关联完整提交 SHA、CI run ID 和 attempt；先核对制品来源、归档 SHA-256 和镜像配置摘要，再更新应用。实验保留上一版本及回滚路径。
 
-## 云资源
+## 云资源（后续方案）
 
 - 使用版本固定的 Provider，先检查计划、地域、计费方式及预算，确认后再创建独立的实验资源。
 - 使用默认 workspace 和专用本地 state；已有资源不得被新建流程复用。创建仅允许本项目五个资源地址的新增动作，销毁仅允许这些资源的删除动作；通过人工确认后应用同一份已检查的计划。

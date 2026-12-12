@@ -5,7 +5,7 @@
 ## 1. 环境与目录
 
 - Windows：Git 仓库为项目源，提交前核对 `git status --short --branch` 和 `git diff --check`。
-- 控制节点：将仓库 `ansible/playbooks/`、`ansible/roles/`、`ansible/collections/` 分别同步到 `~/cloud-ops-lab/` 下的同名目录，并同步 `app/`、`k8s/`；私有 `inventory/inventory.local.yml` 由本地示例配置生成，包含当前实验节点的地址，不能提交。
+- 控制节点：将仓库 `ansible/playbooks/`、`ansible/roles/`、`ansible/collections/`、`ansible/scripts/` 分别同步到 `~/cloud-ops-lab/` 下的同名目录，并同步 `app/`、`k8s/`；私有 `inventory/inventory.local.yml` 由本地示例配置生成，包含当前实验节点的地址，不能提交。`ansible/scripts/healthcheck.sh` 与顶层 `scripts/` 中的发布、监控、入口工具互不冲突，按原目录层级合并。
 - node1：应用部署由 Playbook 同步；Gateway、监控与发布实验需要按对应手册同步 `scripts/gateway/`、`scripts/monitoring/`、`scripts/release/` 及 `k8s/` 的相关子目录，保留相对路径，不提交下载的镜像、发布制品和密钥。
 
 ## 2. 无破坏性复查
@@ -49,6 +49,8 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
 - [公开安全检查](publication-safety.md)：截图、日志和任何本地清单先脱敏。公开仓库不包含实际凭据、云状态、私有 IP、镜像归档和访问口令。
 - [腾讯云实验](cloud-lifecycle.md)：OpenTofu 配置验证与实际资源生命周期分开记录；未核对账号费用和额度前不创建付费资源。
 
+核心复现顺序：从 [主机与 Ansible](operations-runbook.md) 开始，依照 [Ansible 实验说明](../ansible/README.md) 构建开发镜像、初始化 kind、部署并验收 Service；再按 [发布手册](release-runbook.md) 选择真实 CI 制品变更当前应用，验证发布及回滚；最后使用 [监控手册](monitoring-runbook.md) 核对同一应用的健康和告警恢复。Gateway 是已经验证的入口扩展，按需启动，不是核心链路的运行前置条件。
+
 当前环境中的重放不能替代全新 VM 从零重建。Docker 与部分安装版本、应用基础依赖仍可能随仓库更新；实际版本与镜像摘要应记录在工作日志。如需验收全新环境，另建隔离虚拟机，使用对应版本与步骤复现，不删除现有可用集群。
 
 ## 4. 现有环境验收结果
@@ -77,3 +79,5 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
 - 保留操作手册、版本记录和脱敏的故障复盘，支持后续学习和演示。
 
 结项时保持上次验收的健康开发版本及监控配置，不为结项重复制造中断。公有云实操、全新虚拟机重建、外部告警通知和录像均不作为本版完成条件。没有将这些尚未进行的工作标记为已完成，也未承诺生产级高可用。
+
+结项复审补充：核对 Service、Deployment、健康探针及监控目标的静态配置一致性，发布脚本 19 项测试通过；控制节点全部 16 个 Playbook 通过 Ansible 语法检查。修订的目标保护和 HTTP/恢复断言未重新运行破坏性操作，不能据此宣称全新环境重建或新一轮故障演练已完成。

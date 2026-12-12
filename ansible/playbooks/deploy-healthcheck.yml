@@ -4,6 +4,14 @@
   gather_facts: true
   become: false
 
+  pre_tasks:
+    - name: Refuse to install outside the project node
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'cloud-ops-node1'
+          - ansible_facts['hostname'] == 'cloud-ops-node1'
+        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+
   tasks:
     - name: Ensure project executable directory exists
       ansible.builtin.file:

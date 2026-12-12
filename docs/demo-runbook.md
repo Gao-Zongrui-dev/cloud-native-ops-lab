@@ -91,4 +91,4 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
 
 接着展示 [正式制品发布记录](release-runbook.md#5-验收情况)：同一个 CI 镜像经过校验后直接导入 kind，而不是在 node1 再构建。Deployment 从 revision 5 更新至 6，应用版本为 CI 的完整提交 SHA；重复发布保持 revision 6，指定 revision 5 回滚后生成 revision 7，应用恢复为 `dev`。现场可查看 rollout 历史及当前健康状态，不必再次变更运行中的应用。
 
-项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、CI 与受控发布、Gateway API、监控和恢复演练，现有环境已通过本版结项验收。OpenTofu 配置已完成验证和离线测试；实际公有云操作、全新 VM 重建和演示录屏为后续扩展，尚未完成。单节点、单副本和临时监控数据的限制须如实说明。
+项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、CI 与受控发布、Gateway API、监控和恢复演练，现有环境已通过本版结项验收。公有云仅保留方案，实际云操作、全新 VM 重建和演示录屏不在本版范围。单节点、单副本和临时监控数据的限制须如实说明。

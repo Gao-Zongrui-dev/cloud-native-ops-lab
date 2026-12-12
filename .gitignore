@@ -21,6 +21,8 @@ inventory.local.yaml
 *.tfvars.json
 !*.tfvars.example
 .terraform.tfstate.lock.info
+*.tfplan
+infra/tencentcloud/.private/
 
 # Python and local tooling
 __pycache__/

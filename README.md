@@ -6,7 +6,26 @@
 
 ## 当前状态
 
-项目处于 **P4 已完成、P5 CI 已验证和 P6 轻量故障处理已验证阶段**。FastAPI 已在 Rocky `cloud-ops-node1` 的 Docker Engine 上构建并运行，kind 单节点集群已创建并 Ready，应用 Deployment rollout、Pod 健康状态、ClusterIP Service、port-forward、版本升级、回滚、NodePort 本机入口和跨虚拟机宿主机端口转发均已验证。GitHub Actions `Application CI` 已在 `master` 分支成功运行，完成 Python 编译、Docker 构建、容器启动和三个接口冒烟测试。P6 已完成只读巡检和一次 Pod 删除后的 Deployment 自愈演练。Gateway API 控制器、完整监控栈和云资源仍待完成。Windows Docker Desktop 后端验证受到 WSL/HNS 故障影响。两台 Rocky Linux 虚拟机、Ansible 连接、Nginx 页面和基础防火墙实验已完成验证。各项的实际状态与限制见工作记录。
+**已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、环境变量版本变更及回滚、NodePort 本机访问、跨虚拟机临时端口转发、GitHub Actions 基础 CI、只读巡检及 Pod 自愈。
+
+**待实测：** Gateway API 路由与故障演练、CI 镜像制品发布与回滚、Prometheus/Grafana 监控与告警恢复、腾讯云资源生命周期，以及完整环境复现。配置、脚本和相应操作手册已准备。具体结果见 [工作记录](docs/work-log.md)。
+
+## 实验架构
+
+```mermaid
+flowchart LR
+    Win[Windows / Git / Xshell] -->|SSH| Control[Rocky control / Ansible]
+    Control -->|SSH| Node[Rocky node1 / Docker Engine]
+    Node --> Kind[kind / Kubernetes]
+    Kind --> App[FastAPI Deployment / Service]
+    Win --> Repo[GitHub repository]
+    Repo --> CI[GitHub Actions / build and smoke tests]
+    CI -.->|verified image artifact| Node
+    Kind -.-> Gateway[Gateway API]
+    Kind -.-> Monitoring[Prometheus / Grafana]
+```
+
+实线表示已验证的组件关系，虚线表示本阶段新增、等待验收的路径。Windows Docker Desktop 后端受 WSL/HNS 故障影响，因此容器和 Kubernetes 实验迁到 Rocky Linux。云资源实验与本地集群独立。
 
 ## 项目路线
 
@@ -20,9 +39,16 @@
 8. 腾讯云短生命周期资源实验，视资格和预算决定是否实操。
 9. GitHub 作品集整理与综合演示。
 
-详见 [项目执行计划](docs/plan.md)、[环境预检](docs/preflight.md)、[Rocky 容器路线 V2](docs/project-route-v2-rocky-container.md)、[项目质量基线](docs/quality-baseline.md) 和 [项目工作记录](docs/work-log.md)。
+详见 [项目执行计划](docs/plan.md)、[环境预检](docs/preflight.md)、[Rocky 容器路线 V2](docs/project-route-v2-rocky-container.md)、[项目质量基线](docs/quality-baseline.md)、[项目演示脚本](docs/demo-runbook.md) 和 [项目工作记录](docs/work-log.md)。
 
-Ansible 清单模板及当前状态见 [Ansible 实验](ansible/README.md)，操作和排查方法见 [运维手册](docs/operations-runbook.md)。
+## 操作手册
+
+- [Ansible 实验与清单模板](ansible/README.md)、[基础运维与排查](docs/operations-runbook.md)
+- [Gateway API 路由及故障演练](docs/gateway-runbook.md)
+- [CI 镜像制品发布及回滚](docs/release-runbook.md)
+- [Prometheus/Grafana 监控与恢复演练](docs/monitoring-runbook.md)
+- [腾讯云 CVM 生命周期与成本控制](docs/cloud-lifecycle.md)
+- [项目综合演示](docs/demo-runbook.md)
 
 ## 范围与限制
 

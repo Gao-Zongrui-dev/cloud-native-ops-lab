@@ -1,0 +1,40 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+storage:
+  tsdb:
+    retention:
+      time: 6h
+      # Keep room in the 512 MiB volume for WAL and current head data.
+      size: 256MB
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['127.0.0.1:9090']
+
+  - job_name: blackbox-exporter
+    static_configs:
+      - targets: ['blackbox-exporter:9115']
+
+  - job_name: cloud-ops-health
+    metrics_path: /probe
+    params:
+      module: [health_http]
+    static_configs:
+      - targets:
+          - http://cloud-ops-lab.cloud-ops.svc.cluster.local:8000/health
+    # Preserve the tested URL as the instance label. Blackbox performs the
+    # actual request when Prometheus scrapes its /probe endpoint.
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

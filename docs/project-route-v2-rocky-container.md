@@ -108,25 +108,26 @@ ansible/playbooks/deploy-app-on-docker.yml
 可以使用 Xshell 的 SFTP，也可以从 Windows PowerShell 使用 OpenSSH `scp`。同步后在控制节点执行：
 
 ```powershell
-$repo = 'C:\Users\17728\Documents\Codex\2026-11-26\xia\cloud-ops-project'
-$key = 'C:\Users\17728\Documents\Codex\2026-11-26\xia\work\codex-ssh\control_ed25519'
-$known = 'C:\Users\17728\Documents\Codex\2026-11-26\xia\work\codex-ssh\known_hosts'
+$repo = (Get-Location).Path  # Run from the local repository root.
+$key = Read-Host 'Path to the dedicated SSH private key'
+$known = Read-Host 'Path to the verified known_hosts file'
+$control = Read-Host 'Current control node IP'
 
 scp -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known `
   "$repo\ansible\playbooks\install-docker-engine.yml" `
   "$repo\ansible\playbooks\deploy-app-on-docker.yml" `
-  "ops@<CONTROL_IP>:~/cloud-ops-lab/playbooks/"
+  "ops@${control}:~/cloud-ops-lab/playbooks/"
 ```
 
 如果当前 Windows 到控制节点的 SSH 连接被防火墙重置，使用 Xshell 的 SFTP 面板把两个文件放入同一目录。这个同步动作只覆盖新项目 Playbook，不会传输或修改旧 Rocky 集群文件。
 
 ```bash
-ansible-playbook --syntax-check \\
-  -i ~/cloud-ops-lab/inventory/inventory.local.yml \\
+ansible-playbook --syntax-check \
+  -i ~/cloud-ops-lab/inventory/inventory.local.yml \
   ~/cloud-ops-lab/playbooks/install-docker-engine.yml
 
-ansible-playbook --syntax-check \\
-  -i ~/cloud-ops-lab/inventory/inventory.local.yml \\
+ansible-playbook --syntax-check \
+  -i ~/cloud-ops-lab/inventory/inventory.local.yml \
   ~/cloud-ops-lab/playbooks/deploy-app-on-docker.yml
 ```
 
@@ -135,13 +136,13 @@ ansible-playbook --syntax-check \\
 ### 2. 预检新节点
 
 ```bash
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -m setup \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -m setup \
   -a 'filter=ansible_distribution,ansible_distribution_version,ansible_memtotal_mb,ansible_processor_vcpus,ansible_mounts'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'getenforce'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'firewall-cmd --get-active-zones'
 ```
 
@@ -150,9 +151,9 @@ ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
 ### 3. 安装 Docker Engine
 
 ```bash
-ansible-playbook \\
-  -i ~/cloud-ops-lab/inventory/inventory.local.yml \\
-  ~/cloud-ops-lab/playbooks/install-docker-engine.yml \\
+ansible-playbook \
+  -i ~/cloud-ops-lab/inventory/inventory.local.yml \
+  ~/cloud-ops-lab/playbooks/install-docker-engine.yml \
   --ask-become-pass
 ```
 
@@ -168,16 +169,16 @@ Playbook 会执行以下动作：
 安装后验证：
 
 ```bash
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'systemctl is-enabled docker && systemctl is-active docker'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker version'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker buildx version'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker compose version'
 ```
 
@@ -188,9 +189,9 @@ Docker CE 是本项目容器运行时的唯一主线。如果 Docker CE 外部�
 ### 4. 部署 FastAPI 应用
 
 ```bash
-ansible-playbook \\
-  -i ~/cloud-ops-lab/inventory/inventory.local.yml \\
-  ~/cloud-ops-lab/playbooks/deploy-app-on-docker.yml \\
+ansible-playbook \
+  -i ~/cloud-ops-lab/inventory/inventory.local.yml \
+  ~/cloud-ops-lab/playbooks/deploy-app-on-docker.yml \
   --ask-become-pass
 ```
 
@@ -215,16 +216,16 @@ APP_VERSION=dev
 Playbook 已经会在 node1 本机检查 `/health` 和 `/version`。完成后再执行以下证据采集：
 
 ```bash
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker ps --all --filter name=cloud-ops-lab'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker logs --tail 50 cloud-ops-lab'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a "docker inspect --format '{{.Config.User}}|{{.State.Status}}|{{.State.Health.Status}}' cloud-ops-lab"
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker exec cloud-ops-lab id'
 ```
 
@@ -245,10 +246,10 @@ curl --noproxy '*' -i http://<NODE1_IP>:8000/version
 随后进行可控故障演练：
 
 ```bash
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker stop cloud-ops-lab'
 
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \\
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker start cloud-ops-lab'
 ```
 
@@ -295,7 +296,7 @@ kubectl rollout status --namespace cloud-ops deployment/cloud-ops-lab --timeout=
 
 ### 8. 后续 CI 和云实验
 
-CI 仍然可以在 GitHub 托管运行器上执行 lint、构建和安全检查。部署动作通过用户主动运行的脚本或 Ansible 完成，不把个人电脑注册为公开仓库的自托管 runner。
+CI 仍然可以在 GitHub 托管运行器上执行 lint、构建和安全检查。部署由维护者手动执行脚本或 Ansible，不把个人电脑注册为公开仓库的自托管 runner。
 
 腾讯云阶段的预算、学生资格和资源销毁要求不变。Docker 运行时迁移到 Rocky 不会改变云资源阶段的预算限制。
 

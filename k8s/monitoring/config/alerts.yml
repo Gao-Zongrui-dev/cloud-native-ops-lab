@@ -1,0 +1,19 @@
+groups:
+  - name: cloud-ops-health
+    rules:
+      - alert: CloudOpsHealthDown
+        expr: probe_success{job="cloud-ops-health"} == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "FastAPI health endpoint is unavailable"
+          description: "HTTP probe failed for {{ $labels.instance }}."
+      - alert: CloudOpsHealthProbeUnavailable
+        expr: up{job="cloud-ops-health"} == 0 or absent(up{job="cloud-ops-health"})
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus cannot collect the application probe"
+          description: "The probe scrape failed or its time series is missing."

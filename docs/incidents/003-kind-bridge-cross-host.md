@@ -14,17 +14,17 @@
 
 ```bash
 sudo firewall-cmd --add-port=18000/tcp
-kubectl port-forward --address 0.0.0.0 \\
-  --namespace cloud-ops \\
-  service/cloud-ops-lab \\
+kubectl port-forward --address 0.0.0.0 \
+  --namespace cloud-ops \
+  service/cloud-ops-lab \
   18000:8000
 ```
 
 保持 port-forward 会话运行，在控制节点使用 node1 当前 VMware 地址请求：
 
 ```bash
-curl --noproxy '*' -i \\
-  --connect-timeout 3 \\
+curl --noproxy '*' -i \
+  --connect-timeout 3 \
   http://<NODE1_IP>:18000/health
 ```
 

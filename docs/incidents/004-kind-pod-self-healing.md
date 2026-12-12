@@ -9,9 +9,9 @@
 在控制节点运行，必须显式确认演练目标：
 
 ```bash
-ansible-playbook \\
-  -i ~/cloud-ops-lab/inventory/inventory.local.yml \\
-  ~/cloud-ops-lab/playbooks/drill-kind-pod-recovery.yml \\
+ansible-playbook \
+  -i ~/cloud-ops-lab/inventory/inventory.local.yml \
+  ~/cloud-ops-lab/playbooks/drill-kind-pod-recovery.yml \
   -e confirm_recovery_drill=true
 ```
 
@@ -30,4 +30,4 @@ Playbook 会记录演练前 Pod，删除 `app.kubernetes.io/name=cloud-ops-lab` 
 
 ## 实际结果
 
-演练前项目 Pod 为 `1/1 Running`。删除 Pod 后，Deployment 在约 8 秒内创建了新的 Pod，rollout 成功，恢复后的 Pod 为 `1/1 Running`，重启次数为 0。Playbook 结果为 `ok=6 changed=1 unreachable=0 failed=0`。
+演练前项目 Pod 为 `1/1 Running`。删除 Pod 后，Deployment 创建了名称不同的新 Pod，rollout 成功。复查时新 Pod 为 `1/1 Running`，重启次数为 0，`AGE` 显示 8 秒。Playbook 结果为 `ok=6 changed=1 unreachable=0 failed=0`。本次没有测量从故障开始到 HTTP 服务恢复的完整时长。

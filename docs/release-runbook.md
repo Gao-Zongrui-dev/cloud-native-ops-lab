@@ -1,0 +1,100 @@
+# 受控发布与回滚
+
+这个实验把 GitHub Actions 中构建并通过冒烟测试的镜像交付到本地 kind。每个制品同时关联 Git commit、CI run ID 和运行次数。即使同一提交重新构建，也会产生不同的镜像标签，避免在节点上重新构建导致同一个标签指向不同内容。
+
+发布由操作员在 node1 主动触发。当前项目使用单副本 Deployment，发布前需要确认资源余量，且同一时间只安排一次应用变更。
+
+## 1. 获取已通过测试的制品
+
+提交代码并推送后，在 GitHub 仓库的 **Actions → Application CI** 打开目标 push 运行。确认整个工作流成功，再从页面底部 Artifacts 下载 `cloud-ops-lab-<commit>-<run-id>-<attempt>`。commit 使用完整的 40 位 SHA。run ID 对应页面 URL 中 `actions/runs/` 后的数字，attempt 对应本次运行次数，首次执行是 `1`。
+
+解压后应包含两个文件：
+
+- `image.tar`：实际通过 CI 测试的 Docker 镜像。
+- `release.json`：完整提交 SHA、CI 运行标识、镜像标签、镜像配置摘要、CI 镜像 ID 和 tar 文件 SHA-256。
+
+记录所选 CI 运行的完整提交和 run ID。制品保留 14 天，下载后在仓库外保存；不要提交镜像 tar。检查 `release.json` 的内容是否与所选成功运行一致。SHA-256 校验用于检测下载和传输损坏，制品来源仍需核对 GitHub 运行页面。
+
+也可以在 Windows 项目目录通过已登录的 GitHub CLI 下载指定制品（将示例变量替换为目标运行的信息）：
+
+```powershell
+$commit = git rev-parse HEAD
+$runId = Read-Host "GitHub Actions run ID"
+$attempt = Read-Host "GitHub Actions run attempt"
+gh run view $runId --json headSha,status,conclusion
+gh run download $runId -n "cloud-ops-lab-$commit-$runId-$attempt" -D "$env:USERPROFILE\Downloads\cloud-ops-release-$runId-$attempt"
+```
+
+## 2. 发布前检查
+
+将当前版本的 `scripts/release/release.py` 和解压后的两个制品文件通过 SFTP 上传到 `cloud-ops-node1`，建议放在以下位置：
+
+```text
+/home/ops/cloud-ops-lab/release.py
+/home/ops/cloud-ops-lab/releases/<run-id>-<attempt>/image.tar
+/home/ops/cloud-ops-lab/releases/<run-id>-<attempt>/release.json
+```
+
+在 node1 的 `ops` 账号下执行以下检查。这里使用现有 Docker Engine 和 kind，脚本需要 Python 3.9 及以上版本：
+
+```bash
+hostname
+free -h
+df -h /
+python3 --version
+kind get clusters
+kubectl --context kind-cloud-ops-lab -n cloud-ops get deployment,service,pod
+kubectl --context kind-cloud-ops-lab -n cloud-ops rollout history deployment/cloud-ops-lab
+```
+
+目标应为 `cloud-ops-node1`、集群 `cloud-ops-lab`、命名空间 `cloud-ops`，且现有应用 Deployment 有一个可用副本。首次发布以之前验证过的 `cloud-ops-lab:dev` 为基线。在下一步记录旧版本和 revision，待回滚时使用。实验过程中暂停其他部署操作，保留当前及上一个版本相关镜像和制品。
+
+## 3. 执行发布
+
+在 node1 上输入之前记录的提交 SHA、run ID 和运行次数：
+
+```bash
+read -rp 'Full commit SHA: ' commit
+read -rp 'GitHub Actions run ID: ' run_id
+read -rp 'Run attempt: ' attempt
+
+python3 ~/cloud-ops-lab/release.py deploy \
+  ~/cloud-ops-lab/releases/"$run_id-$attempt" \
+  --commit "$commit" --run-id "$run_id" --run-attempt "$attempt"
+```
+
+发布脚本依次校验 tar 文件及镜像配置摘要、检查并保留当前 Deployment revision、将镜像导入 kind 节点、核对节点 CRI 中的配置摘要，再一次性更新 Deployment 的镜像与 `APP_VERSION`。目标 context 固定，保留原有 Service、探针、资源限制和安全上下文。
+
+脚本等待 rollout 成功后，通过 Kubernetes API server 的服务代理验证三个 HTTP 接口，无需开放新的 VMware 端口。预期 `/health` 返回 `{"status":"ok"}`，`/version` 和根接口的版本为所选提交 SHA。日志中还会输出新 Pod、镜像标签、运行时 imageID 与经核对的镜像配置摘要。
+
+记录发布前后的 revision 和实际输出：
+
+```bash
+kubectl --context kind-cloud-ops-lab -n cloud-ops rollout history deployment/cloud-ops-lab
+kubectl --context kind-cloud-ops-lab -n cloud-ops get pods -o wide
+```
+
+若此次发布后的 rollout 或 HTTP 校验失败，脚本会尝试恢复发布前记录的 revision，重新检查旧镜像、旧版本和服务状态，并以非零状态退出。若 API 连接中断或回滚也失败，应继续使用巡检手册排查，核对 Deployment 当前状态再处理。
+
+## 4. 验证人工回滚
+
+首次发布成功后可进行一次回滚演练。在 node1 查询 revision 历史，确认要恢复的是第 3 节记录的旧 revision，再执行：
+
+```bash
+read -rp 'Previous confirmed revision: ' previous_revision
+kubectl --context kind-cloud-ops-lab -n cloud-ops rollout undo \
+  deployment/cloud-ops-lab --to-revision="$previous_revision"
+kubectl --context kind-cloud-ops-lab -n cloud-ops rollout status \
+  deployment/cloud-ops-lab --timeout=120s
+kubectl --context kind-cloud-ops-lab get --raw \
+  '/api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/health'
+kubectl --context kind-cloud-ops-lab get --raw \
+  '/api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/version'
+kubectl --context kind-cloud-ops-lab -n cloud-ops get deployment/cloud-ops-lab \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}'
+echo
+```
+
+确认恢复的是发布前的镜像标签、版本值和健康状态。之后可以使用同一 CI 制品重新运行发布脚本，验证重复发布的行为。发布后的版本变更继续走这个入口；`deploy-app-on-kind.yml` 中的首次开发环境部署仍使用 `:dev`，重新执行会把版本恢复为开发清单。
+
+本阶段的验收以实际成功的 CI 制品、node1 发布结果和人工回滚证据为准；当前脚本和发布流程尚未完成远端实测。关联资料见 [GitHub workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)、[kind 镜像导入](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster) 和 [Kubernetes 服务代理](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster-services/)。

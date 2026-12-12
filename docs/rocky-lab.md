@@ -4,7 +4,7 @@
 
 为本项目新建两台 VMware 虚拟机，使用 Rocky Linux 9 x86_64 的 Minimal 安装镜像；不打开、克隆、修改或删除旧项目的虚拟机。两台机器只用于本地 Linux 与 Ansible 练习。后续 kind 阶段按资源情况关闭它们。
 
-Rocky Linux 9 适合继续学习 systemd、dnf、firewalld 与 SELinux；用户已有相关基础。Minimal 镜像提供较小的基础系统，后续所需软件由项目配置安装。安装时核对官方镜像的校验值，并记录具体版本。
+选择 Rocky Linux 9 是为了延续 systemd、dnf、firewalld 与 SELinux 的练习。Minimal 镜像只提供基础系统，后续所需软件由项目配置安装。安装时核对官方镜像的校验值，并记录具体版本。
 
 ## 计划配置
 

@@ -1,0 +1,11 @@
+apiVersion: 1
+datasources:
+  - name: Cloud Ops Prometheus
+    type: prometheus
+    uid: cloud-ops-prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s

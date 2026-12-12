@@ -18,6 +18,8 @@ jobs:
       - name: Check out the repository
         # Pin the trusted action commit so a moving tag cannot change CI code.
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -30,11 +32,23 @@ jobs:
       - name: Compile application source
         run: python -m compileall -q app/src
 
+      - name: Set the release image reference
+        shell: bash
+        run: |
+          # Include the CI run and attempt because a rebuild of the same commit
+          # may resolve a different base image or dependency version.
+          echo "RELEASE_IMAGE=cloud-ops-lab:sha-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+
       - name: Build the Docker image
-        run: docker build --tag cloud-ops-lab:ci app
+        run: |
+          docker build --tag "$RELEASE_IMAGE" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" app
 
       - name: Start the application container
-        run: docker run --detach --name cloud-ops-lab-ci --publish 8000:8000 --env APP_VERSION=ci cloud-ops-lab:ci
+        run: |
+          docker run --detach --name cloud-ops-lab-ci \
+            --publish 127.0.0.1:8000:8000 --env "APP_VERSION=$GITHUB_SHA" "$RELEASE_IMAGE"
 
       - name: Smoke test application endpoints
         shell: bash
@@ -46,7 +60,7 @@ jobs:
           trap 'rm -f "$health_file" "$root_file" "$version_file"' EXIT
           health_ready=false
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error --noproxy '*' \
+            if curl --fail --silent --show-error --noproxy '*' --max-time 3 \
               http://127.0.0.1:8000/health >"$health_file"; then
               health_ready=true
               break
@@ -54,14 +68,14 @@ jobs:
             sleep 2
           done
           if [[ "$health_ready" != true ]]; then
-            echo "The health endpoint did not become ready within 60 seconds." >&2
+            echo "The health endpoint did not become ready after 30 attempts." >&2
             exit 1
           fi
-          curl --fail --silent --show-error --noproxy '*' \
+          curl --fail --silent --show-error --noproxy '*' --max-time 5 \
             http://127.0.0.1:8000/ >"$root_file"
-          curl --fail --silent --show-error --noproxy '*' \
+          curl --fail --silent --show-error --noproxy '*' --max-time 5 \
             http://127.0.0.1:8000/version >"$version_file"
-          python - "$health_file" "$root_file" "$version_file" <<'PY'
+          python - "$health_file" "$root_file" "$version_file" "$GITHUB_SHA" <<'PY'
           import json
           import sys
           from pathlib import Path
@@ -70,14 +84,39 @@ jobs:
               with Path(path).open(encoding="utf-8") as stream:
                   return json.load(stream)
 
-          health, root, version = [read_json(path) for path in sys.argv[1:]]
+          health, root, version = [read_json(path) for path in sys.argv[1:4]]
+          commit = sys.argv[4]
           if health != {"status": "ok"}:
               raise SystemExit(f"Unexpected health response: {health!r}")
-          if root.get("service") != "cloud-ops-lab":
+          if root.get("service") != "cloud-ops-lab" or root.get("version") != commit:
               raise SystemExit(f"Unexpected root response: {root!r}")
-          if version.get("version") != "ci":
+          if version.get("version") != commit:
               raise SystemExit(f"Unexpected version response: {version!r}")
           PY
+          test "$(docker exec cloud-ops-lab-ci id -u)" = 10001
+
+      # Only a successful push build produces a deployable artifact. PR builds
+      # still exercise the same build and smoke tests.
+      - name: Package the tested image
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle_dir="$RUNNER_TEMP/cloud-ops-release"
+          mkdir -p "$bundle_dir"
+          docker image save --output "$bundle_dir/image.tar" "$RELEASE_IMAGE"
+          python scripts/release/release.py package "$bundle_dir"
+
+      - name: Upload the release bundle
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: cloud-ops-lab-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cloud-ops-release/image.tar
+            ${{ runner.temp }}/cloud-ops-release/release.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Show container logs
         if: always()

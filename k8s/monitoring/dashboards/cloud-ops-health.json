@@ -1,0 +1,336 @@
+{
+  "uid": "cloud-ops-health",
+  "title": "Cloud Ops - Service Health",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "tags": [
+    "cloud-ops",
+    "health"
+  ],
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Health probe",
+      "type": "stat",
+      "description": "1 means HTTP 200 with the expected health response. A missing series is not a successful probe.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cloud-ops-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cloud-ops-prometheus"
+          },
+          "expr": "probe_success{job=\"cloud-ops-health\"}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Probe availability (5m)",
+      "type": "stat",
+      "description": "Share of successful received probes within the last five minutes. Missing scrapes are not counted.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cloud-ops-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cloud-ops-prometheus"
+          },
+          "expr": "100 * avg_over_time(probe_success{job=\"cloud-ops-health\"}[5m])",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP response code",
+      "type": "stat",
+      "description": "The HTTP status code returned to the most recent probe.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cloud-ops-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No HTTP response",
+                  "color": "red",
+                  "index": 0
+                },
+                "200": {
+                  "text": "200",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 200
+              },
+              {
+                "color": "red",
+                "value": 201
+              }
+            ]
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cloud-ops-prometheus"
+          },
+          "expr": "probe_http_status_code{job=\"cloud-ops-health\"}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Probe duration",
+      "type": "timeseries",
+      "description": "Elapsed time for each health probe, including network and HTTP processing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cloud-ops-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cloud-ops-prometheus"
+          },
+          "expr": "probe_duration_seconds{job=\"cloud-ops-health\"}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Probe and scrape status",
+      "type": "timeseries",
+      "description": "The probe result and scrape status are separate signals. Prometheus may successfully scrape Blackbox while the application is unavailable.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cloud-ops-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "showPoints": "always",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cloud-ops-prometheus"
+          },
+          "expr": "probe_success{job=\"cloud-ops-health\"}",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Health probe"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cloud-ops-prometheus"
+          },
+          "expr": "up{job=\"cloud-ops-health\"}",
+          "refId": "B",
+          "legendFormat": "Prometheus scrape",
+          "range": true,
+          "instant": false
+        }
+      ]
+    }
+  ]
+}

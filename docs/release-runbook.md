@@ -102,6 +102,7 @@ echo
 - Windows 和 Rocky node1 均通过 `python -m unittest discover -s scripts/release/tests -v` 的 19 项测试，覆盖制品校验、归档路径限制、重复发布和模拟失败回滚。
 - node1 使用原有 `cloud-ops-lab:dev` 镜像构建了明确标记为 `local-validation` 的测试镜像。采用全零提交 SHA 和模拟运行标识生成测试归档，以验证本机 Docker 导出的实际文件格式；它不是 GitHub Actions 制品。
 - 本地测试归档打包及 SHA-256 校验通过，导入 kind 后 CRI 镜像配置摘要匹配。更新镜像及版本后 rollout 成功，三个应用接口检查通过。第二次发布同一测试制品不再更新 Deployment；执行显式旧 revision 回滚，三个接口恢复 `dev`。
-- GitHub 托管运行器生成的正式制品仍待新版本推送后验收，测试归档保留在本地且不进入公开仓库。
+- GitHub 托管运行器 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)（`2fbf39512f311325cb4dbbde4e8102a28975d2d9`，run ID `48933193028`，attempt `1`）因 push 触发，状态 Success，耗时 36 秒。成功生成正式镜像制品（53.1 MB），GitHub 页面所示 ZIP 摘要为 `sha256:ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。
+- 正式制品的下载校验、node1 发布与回滚待后续实测。测试归档和正式镜像归档均保留在仓库外。
 
 关联资料见 [GitHub workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)、[kind 镜像导入](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster) 和 [Kubernetes 服务代理](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster-services/)。

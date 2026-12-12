@@ -144,6 +144,11 @@
 - 发布脚本补充 19 项标准库单元测试及归档安全校验，Windows 与 Rocky node1 实测均通过。使用明确标记的本地测试镜像构造实际 Docker 归档（全零提交 SHA、模拟运行标识），打包校验与 kind 导入成功，CRI 配置摘要匹配。一次原子更新镜像和版本后 rollout 及三个 HTTP 接口验证通过；重复发布被识别为已部署，没有再修改 Deployment；显式回滚至旧 revision 后恢复 `cloud-ops-lab:dev` 与 `APP_VERSION=dev`，三个接口再次通过。该归档仅用于本地验证，不是 GitHub Actions 产物；新版 CI 真实制品发布仍需推送后验收。
 - 最终复查：Ansible ping 返回 `pong`，kind 节点 `Ready`，应用为 `1/1 Running`，原 ClusterIP/NodePort 均存在，项目 Gateway/HTTPRoute 已清理；Prometheus、Blackbox Exporter、Grafana 都为 `1/1 Running` 且没有重启。监控查询为 HTTP 200，`probe_success=1`，Grafana 数据库 `ok`，Prometheus 当前告警列表为空。Windows 本地通过 39 个 YAML、9 个 Bash、3 个 Python 和 1 个 JSON 文件解析、19 项单元测试及文档链接检查。
 
+### GitHub 正式 CI 运行（续）
+
+- 将本地四个提交推送至 `master`，最新提交 `2fbf39512f311325cb4dbbde4e8102a28975d2d9`。在已登录的 GitHub Actions 页面核对 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)，状态 Success，总耗时 36 秒，生成一份 53.1 MB 制品 `cloud-ops-lab-2fbf39512f311325cb4dbbde4e8102a28975d2d9-48933193028-1`，ZIP SHA-256 `ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。下载速度受网络限制，需在制品完整下载并校验后才进行正式发布。
+- 补充 [综合验收清单](acceptance-checklist.md)，核对复现目录布局、既有环境只读检查、发布证据和公开边界；修正 Ansible 运行手册中的提权参数与命令续行。
+
 ## 后续记录格式
 
 每次增加日期、目标、变更文件或操作、实际结果、遇到的问题和下一步。敏感输出不写入仓库；演练数据需脱敏。

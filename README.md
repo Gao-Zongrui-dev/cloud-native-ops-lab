@@ -8,7 +8,7 @@
 
 **已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、环境变量版本变更及回滚、NodePort 本机访问、跨虚拟机临时端口转发、Gateway API 路由及故障恢复、GitHub Actions 基础 CI、只读巡检及 Pod 自愈、Prometheus/Grafana 监控与告警恢复。腾讯云 OpenTofu 配置已完成初始化和验证。
 
-**待实测：** 新版 GitHub Actions 托管运行器生成的正式制品发布与回滚（本地测试制品已验证发布、重复发布和回滚）、腾讯云真实资源生命周期，以及完整环境复现。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
+**待实测：** 新版 GitHub Actions [运行 #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028) 已成功生成正式镜像制品，其在 node1 上的发布与回滚待验收（本地测试制品已验证发布、重复发布和回滚）。腾讯云真实资源生命周期及完整环境复现也待实测。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
 
 ## 实验架构
 
@@ -48,7 +48,7 @@ flowchart LR
 - [CI 镜像制品发布及回滚](docs/release-runbook.md)
 - [Prometheus/Grafana 监控与恢复演练](docs/monitoring-runbook.md)
 - [腾讯云 CVM 生命周期与成本控制](docs/cloud-lifecycle.md)
-- [项目综合演示](docs/demo-runbook.md)
+- [项目综合演示](docs/demo-runbook.md)、[综合验收清单](docs/acceptance-checklist.md)
 
 ## 范围与限制
 

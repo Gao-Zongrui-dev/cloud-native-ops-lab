@@ -1,0 +1,52 @@
+# 项目综合验收清单
+
+目的：确认此前各阶段的实际结果可复查，并区分现有环境的验收与全新环境重建。操作仅限本项目的 `cloud-ops-control`、`cloud-ops-node1` 及 kind 集群 `cloud-ops-lab`；不删除旧集群或无关虚拟机。
+
+## 1. 环境与目录
+
+- Windows：Git 仓库为项目源，提交前核对 `git status --short --branch` 和 `git diff --check`。
+- 控制节点：将仓库 `ansible/playbooks/`、`ansible/roles/`、`ansible/collections/` 分别同步到 `~/cloud-ops-lab/` 下的同名目录，并同步 `app/`、`k8s/`；私有 `inventory/inventory.local.yml` 由本地示例配置生成，包含当前实验节点的地址，不能提交。
+- node1：应用部署由 Playbook 同步；Gateway、监控与发布实验需要按对应手册同步 `scripts/gateway/`、`scripts/monitoring/`、`scripts/release/` 及 `k8s/` 的相关子目录，保留相对路径，不提交下载的镜像、发布制品和密钥。
+
+## 2. 无破坏性复查
+
+Windows 项目目录：
+
+```powershell
+git status --short --branch
+git diff HEAD --check
+python -m unittest discover -s scripts/release/tests -v
+```
+
+在控制节点核对 SSH 身份和受控节点后执行：
+
+```bash
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -m ping
+```
+
+node1（先核对 `hostname`，确认是 `cloud-ops-node1`）：
+
+```bash
+docker version
+kind version
+kubectl version --client
+kind get clusters
+kubectl --context kind-cloud-ops-lab get nodes
+kubectl --context kind-cloud-ops-lab -n cloud-ops get deployment,pods,services
+kubectl --context kind-cloud-ops-lab -n cloud-ops rollout history deployment/cloud-ops-lab
+kubectl --context kind-cloud-ops-lab get --raw '/api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/'
+kubectl --context kind-cloud-ops-lab get --raw '/api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/health'
+kubectl --context kind-cloud-ops-lab get --raw '/api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/version'
+bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
+```
+
+合格条件：Ansible 返回 `pong`，kind 节点 Ready，项目应用 1/1，三接口成功且版本与 Deployment 中的 `APP_VERSION` 一致；监控探测成功、Grafana 数据库健康。Gateway 实验结束后允许已清理入口，按 [Gateway 手册](gateway-runbook.md) 重新启动即可，不在验收时重复制造故障。
+
+## 3. 发布和作品集证据
+
+- [发布手册](release-runbook.md)：保存成功 Actions run 链接、完整提交 SHA、run ID、attempt、制品摘要、实际发布后的镜像与版本，以及回滚前后的 revision 与健康验证。
+- [演示手册](demo-runbook.md)：沿着基础设施、应用部署、入口、发布、监控和故障恢复的路径演示。已有故障记录用于解释定位与修复，不必重复停机。
+- [公开安全检查](publication-safety.md)：截图、日志和任何本地清单先脱敏。公开仓库不包含实际凭据、云状态、私有 IP、镜像归档和访问口令。
+- [腾讯云实验](cloud-lifecycle.md)：OpenTofu 配置验证与实际资源生命周期分开记录；未核对账号费用和额度前不创建付费资源。
+
+当前环境中的重放不能替代全新 VM 从零重建。Docker 与部分安装版本、应用基础依赖仍可能随仓库更新；实际版本与镜像摘要应记录在工作日志。如需验收全新环境，另建隔离虚拟机，使用对应版本与步骤复现，不删除现有可用集群。

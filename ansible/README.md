@@ -45,7 +45,7 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 `playbooks/deploy-app-on-docker.yml` 从控制节点项目目录 `~/cloud-ops-lab/app/` 同步项目 FastAPI 服务，写入受控节点的项目目录，构建 `cloud-ops-lab:dev`，启动 8000 端口容器，并验证 `/health`、`/version` 和非 root 运行用户：
 
 ```bash
-ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/deploy-app-on-docker.yml
+ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-lab/playbooks/deploy-app-on-docker.yml --ask-become-pass
 ```
 
 Docker Engine 是本项目的唯一容器运行时主线。Docker CE 仓库访问失败时先记录并解决仓库访问问题，不自动用 Podman 替代。仓库 `app/` 是应用唯一源代码，控制节点需要先同步该目录，再运行部署 Playbook。
@@ -86,7 +86,7 @@ ansible-playbook -i ~/cloud-ops-lab/inventory/inventory.local.yml ~/cloud-ops-la
 部署后可以在控制节点通过 Ansible 运行已安装的检查脚本：
 
 ```bash
-ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed \\
-  -m command \\
-  -a '~/.local/share/cloud-ops-lab/bin/cloud-ops-healthcheck'
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed \
+  -m command \
+  -a '/home/ops/.local/share/cloud-ops-lab/bin/cloud-ops-healthcheck'
 ```

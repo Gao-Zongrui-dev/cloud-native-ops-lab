@@ -170,7 +170,10 @@ Playbook 会执行以下动作：
 
 ```bash
 ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
-  -m command -a 'systemctl is-enabled docker && systemctl is-active docker'
+  -m command -a 'systemctl is-enabled docker'
+
+ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
+  -m command -a 'systemctl is-active docker'
 
 ansible -i ~/cloud-ops-lab/inventory/inventory.local.yml managed -b -K \
   -m command -a 'docker version'

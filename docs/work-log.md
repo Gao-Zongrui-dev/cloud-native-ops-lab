@@ -148,6 +148,18 @@
 
 - 将本地四个提交推送至 `master`，最新提交 `2fbf39512f311325cb4dbbde4e8102a28975d2d9`。在已登录的 GitHub Actions 页面核对 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)，状态 Success，总耗时 36 秒，生成一份 53.1 MB 制品 `cloud-ops-lab-2fbf39512f311325cb4dbbde4e8102a28975d2d9-48933193028-1`，ZIP SHA-256 `ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。下载速度受网络限制，需在制品完整下载并校验后才进行正式发布。
 - 补充 [综合验收清单](acceptance-checklist.md)，核对复现目录布局、既有环境只读检查、发布证据和公开边界；修正 Ansible 运行手册中的提权参数与命令续行。
+- 正式 ZIP 制品完整下载（55,717,635 字节）并与 GitHub 页面摘要一致，解包后仅包含 `image.tar` 和 `release.json`。本地发布脚本的 `verify_bundle` 通过；将 ZIP 同步至控制节点并再次核对摘要，等待受控节点的 SSH 私钥解锁后继续发布。
+- 恢复 SSH agent 认证，通过控制节点向 node1 同步正式 ZIP；目标节点 SHA-256 与 GitHub 页面一致，镜像归档及配置摘要检查通过。使用 run `48933193028`、attempt `1` 的正式制品发布，kind CRI 镜像配置摘要匹配。基线为 revision 5、`cloud-ops-lab:dev`；发布后 revision 6，三个 HTTP 接口验证通过，根接口和 `/version` 返回完整提交 SHA `2fbf39512f311325cb4dbbde4e8102a28975d2d9`。再次执行相同发布命令保持 revision 6，未替换 Pod。指定 revision 5 回滚后产生 revision 7，三接口恢复 `dev` 基线。制品摘要和详细结果见 [发布手册](release-runbook.md#5-验收情况)。此次验证的是实际发布、重复发布及显式回滚；自动失败回滚仍由单元测试覆盖。
+
+### 现有环境综合验收
+
+- 控制节点 Ansible core 2.14.18，inventory 中的受控节点返回 `pong`，`changed=false`。
+- node1：Rocky Linux 9.8，Docker Engine 客户端/服务端 29.10.1，kind v0.33.0，Kubernetes 服务端 v1.37.0，kubectl v1.37.3，Kustomize v5.8.1，Python 3.9.25。
+- 项目 kind 节点为 Ready，Deployment 1/1，应用 Pod 1/1 Running、重启次数 0；ClusterIP 与 NodePort Service 保留。三个接口复查均通过，当前版本为 `dev`。Gateway/HTTPRoute 已清理。
+- Prometheus、Blackbox Exporter、Grafana 均为 1/1 Running、重启次数 0。探测指标 `up=1`、`probe_success=1`、HTTP 200，Grafana 数据库为 `ok`，Prometheus 当前告警列表为空。
+- 验收时 node1 总内存 3.6 GiB、可用内存 1.8 GiB、根分区剩余 9.4 GiB（现场快照，非压力测试）。正式制品及本地测试制品保存在仓库之外，没有修改旧实验集群。
+- 更新项目文档中的制品选择、上传路径、重复发布和回滚说明；Windows 复跑发布脚本 19 项单元测试通过，48 个 Markdown 相对文件链接有效，`git diff --check` 通过。
+- 现有本地环境通过综合验收，P5 正式制品交付完成。全新 VM 重建、演示录屏及腾讯云真实资源生命周期尚未实测。
 
 ## 后续记录格式
 

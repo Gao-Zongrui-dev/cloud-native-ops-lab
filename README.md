@@ -6,9 +6,11 @@
 
 ## 当前状态
 
-**已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、环境变量版本变更及回滚、NodePort 本机访问、跨虚拟机临时端口转发、Gateway API 路由及故障恢复、GitHub Actions 基础 CI、只读巡检及 Pod 自愈、Prometheus/Grafana 监控与告警恢复。腾讯云 OpenTofu 配置已完成初始化和验证。
+**已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、NodePort 本机访问、跨虚拟机临时端口转发、Gateway API 路由及故障恢复、GitHub Actions CI 与受控发布、只读巡检及 Pod 自愈、Prometheus/Grafana 监控与告警恢复。
 
-**待实测：** 新版 GitHub Actions [运行 #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028) 已成功生成正式镜像制品，其在 node1 上的发布与回滚待验收（本地测试制品已验证发布、重复发布和回滚）。腾讯云真实资源生命周期及完整环境复现也待实测。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
+**发布验收：** [GitHub Actions #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028) 生成的镜像通过摘要校验后导入 kind，完成发布、三接口检查、重复发布及回滚。Deployment revision 从 5 更新至 6，重复发布保持 6，回滚后 revision 为 7，应用恢复为健康的 `dev` 版本。详见 [发布与回滚记录](docs/release-runbook.md#5-验收情况)。
+
+**待实测：** 腾讯云 OpenTofu 配置已完成初始化和验证，但真实资源生命周期与全新虚拟机重建尚未验收。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
 
 ## 实验架构
 
@@ -20,12 +22,12 @@ flowchart LR
     Kind --> App[FastAPI Deployment / Service]
     Win --> Repo[GitHub repository]
     Repo --> CI[GitHub Actions / build and smoke tests]
-    CI -.->|verified image artifact| Node
+    CI -->|operator-selected verified image artifact| Node
     Kind --> Gateway[Gateway API]
     Kind --> Monitoring[Prometheus / Grafana]
 ```
 
-实线表示已验证的组件关系，虚线表示本阶段新增、等待验收的路径。Windows Docker Desktop 后端受 WSL/HNS 故障影响，因此容器和 Kubernetes 实验迁到 Rocky Linux。云资源实验与本地集群独立。
+图中各路径均已在实验环境验证。CI 使用 GitHub 托管运行器，发布由维护者选择并下载制品后触发，不是自动部署到私有集群。Windows Docker Desktop 后端受 WSL/HNS 故障影响，因此容器和 Kubernetes 实验迁到 Rocky Linux。Gateway 为按需启停的实验入口，监控保留运行；云资源实验与本地集群独立。
 
 ## 项目路线
 

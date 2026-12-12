@@ -87,6 +87,8 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
 
 ## 6. CI 和项目边界
 
-打开 [Application CI](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/workflows/ci.yml)，选择一条已确认成功的运行，展示对应提交、容器构建和三个接口的冒烟测试。展示固定 Action 提交版本时直接查看 [工作流](../.github/workflows/ci.yml)，并核对所展示运行对应的提交。
+打开 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)，展示对应提交、19 项发布脚本测试、容器构建、三个接口的冒烟测试及镜像制品。展示固定 Action 提交版本时直接查看 [工作流](../.github/workflows/ci.yml)，并核对所展示运行对应的提交。
 
-项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、基础 CI、Gateway API、监控和恢复演练。新版 CI 制品发布与回滚待远端验收；云资源实验已验证 OpenTofu 配置，但仍需核对费用及真实资源生命周期。单节点、单副本和临时监控数据的限制须如实说明。
+接着展示 [正式制品发布记录](release-runbook.md#5-验收情况)：同一个 CI 镜像经过校验后直接导入 kind，而不是在 node1 再构建。Deployment 从 revision 5 更新至 6，应用版本为 CI 的完整提交 SHA；重复发布保持 revision 6，指定 revision 5 回滚后生成 revision 7，应用恢复为 `dev`。现场可查看 rollout 历史及当前健康状态，不必再次变更运行中的应用。
+
+项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、CI 与受控发布、Gateway API、监控和恢复演练。云资源实验已验证 OpenTofu 配置，但仍需核对费用及真实资源生命周期；全新 VM 重建和演示录屏尚未完成。单节点、单副本和临时监控数据的限制须如实说明。

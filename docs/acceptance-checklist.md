@@ -50,3 +50,18 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
 - [腾讯云实验](cloud-lifecycle.md)：OpenTofu 配置验证与实际资源生命周期分开记录；未核对账号费用和额度前不创建付费资源。
 
 当前环境中的重放不能替代全新 VM 从零重建。Docker 与部分安装版本、应用基础依赖仍可能随仓库更新；实际版本与镜像摘要应记录在工作日志。如需验收全新环境，另建隔离虚拟机，使用对应版本与步骤复现，不删除现有可用集群。
+
+## 4. 现有环境验收结果
+
+验收日期：2026-12-11。项目仍使用此前建立的两台 Rocky Linux 虚拟机。
+
+| 验收项 | 实际结果 |
+| --- | --- |
+| Ansible 连接 | 受控节点返回 `pong`，未变更配置 |
+| Kubernetes | 节点 Ready，应用 Deployment 1/1、Pod 1/1 Running，ClusterIP 和 NodePort 保留 |
+| HTTP 验证 | `/health`、`/`、`/version` 响应均符合预期，回滚后版本为 `dev` |
+| CI 制品发布 | 正式 run #6；校验、发布、重复发布与指定 revision 回滚均通过 |
+| 入口 | Gateway 实验已验证并清理，现有两个 Service 保留 |
+| 监控 | 三组件均正常，探测指标为 1、HTTP 200，Grafana 数据库正常，当前告警列表为空 |
+
+现有环境验收通过。版本快照见 [工作记录](work-log.md)，正式镜像及 revision 证据见 [发布手册](release-runbook.md#5-验收情况)。本次验收不包含从全新 VM 重建、外部告警通知、生产级高可用或真实云资源创建和销毁；演示录像尚未录制。

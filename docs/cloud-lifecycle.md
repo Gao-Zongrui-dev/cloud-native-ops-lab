@@ -2,7 +2,7 @@
 
 目的：用 OpenTofu 管理一台临时云服务器，从计划、创建、状态核对直到销毁。与本地 Kubernetes 实验独立，验证云资源自动化和成本控制。
 
-当前状态：在 Rocky 控制节点使用 OpenTofu 1.13.11 完成格式检查、Provider 初始化和配置验证，返回 `Success! The configuration is valid.`。尚未使用腾讯云账号执行计划、创建或销毁，未产生云资源费用。
+当前状态（后续扩展）：在 Rocky 控制节点使用 OpenTofu 1.13.11 完成格式检查、Provider 初始化和配置验证，返回 `Success! The configuration is valid.`。尚未使用腾讯云账号执行计划、创建或销毁，未产生云资源费用。本地应用交付项目已独立通过验收，本实验不阻塞本版结项。
 
 ## 资源范围与费用
 

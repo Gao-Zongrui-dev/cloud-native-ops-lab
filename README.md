@@ -1,16 +1,18 @@
 # cloud-ops-project
 
-基于 Rocky Linux、Ansible 和 Kubernetes 的云原生应用交付与运维实践。项目面向个人学习与求职展示，按阶段建设自动化、容器部署、发布回滚和故障排查能力。
+基于 Rocky Linux、Ansible 和 Kubernetes 的云原生应用交付与运维实践。以一个 FastAPI 服务为运维对象，在两台本地虚拟机上完成环境配置、容器化、应用交付、监控、故障排查及恢复。
 
-> A learning project for Linux automation, container delivery, Kubernetes operations and incident response. It is being built incrementally with reproducible instructions and evidence.
+> A hands-on lab for Linux automation, container delivery, Kubernetes operations and incident recovery.
 
 ## 当前状态
+
+**第一版已结项（本地实验范围）。** 核心交付与运维闭环通过实际验收，操作手册、故障复盘和发布记录已整理。验收边界见 [综合验收清单](docs/acceptance-checklist.md)。
 
 **已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、NodePort 本机访问、跨虚拟机临时端口转发、Gateway API 路由及故障恢复、GitHub Actions CI 与受控发布、只读巡检及 Pod 自愈、Prometheus/Grafana 监控与告警恢复。
 
 **发布验收：** [GitHub Actions #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028) 生成的镜像通过摘要校验后导入 kind，完成发布、三接口检查、重复发布及回滚。Deployment revision 从 5 更新至 6，重复发布保持 6，回滚后 revision 为 7，应用恢复为健康的 `dev` 版本。详见 [发布与回滚记录](docs/release-runbook.md#5-验收情况)。
 
-**待实测：** 腾讯云 OpenTofu 配置已完成初始化和验证，但真实资源生命周期与全新虚拟机重建尚未验收。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
+**后续扩展：** 腾讯云 OpenTofu 配置已完成初始化和验证及离线计划保护测试；实际云资源创建和销毁、全新虚拟机重建及演示录像不属于本版验收范围，尚未实测。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
 
 ## 实验架构
 
@@ -38,8 +40,9 @@ flowchart LR
 5. 入口路由与网络排障。
 6. CI 构建与受控的本地发布。
 7. 监控、日志和故障演练。
-8. 腾讯云短生命周期资源实验，视资格和预算决定是否实操。
-9. GitHub 作品集整理与综合演示。
+8. 作品集整理与现有环境综合验收。
+
+腾讯云短生命周期资源实验作为独立扩展保留，不是本地交付闭环的依赖。
 
 详见 [项目执行计划](docs/plan.md)、[环境预检](docs/preflight.md)、[Rocky 容器路线 V2](docs/project-route-v2-rocky-container.md)、[项目质量基线](docs/quality-baseline.md)、[项目演示脚本](docs/demo-runbook.md) 和 [项目工作记录](docs/work-log.md)。
 

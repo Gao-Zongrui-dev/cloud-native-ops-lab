@@ -139,6 +139,6 @@ cloud-ops-lab:sha-2fbf39512f311325cb4dbbde4e8102a28975d2d9-48933193028-1
 /version {"version":"2fbf39512f311325cb4dbbde4e8102a28975d2d9"}
 ```
 
-回滚后再次检查：Deployment 1/1、新 Pod 1/1 Running 且重启次数为 0，`/health` 正常，根接口及 `/version` 的版本均为 `dev`。kubectl 提醒 `rollout undo` 不会更新上次 `apply` 配置注解；本次演练仅恢复 Pod 模板，后续仍应以预期清单和发布流程为准。当前保留开发版本作为演练基线，本地测试与正式制品均在仓库外保存，可按原 run 信息重新发布。
+回滚后再次检查：Deployment 1/1、新 Pod 1/1 Running 且重启次数为 0，`/health` 正常，根接口及 `/version` 的版本均为 `dev`。kubectl 提醒 `rollout undo` 不会更新上次 `apply` 配置注解；本次演练仅恢复 Pod 模板，后续仍应以预期清单和发布流程为准。当前保留开发版本作为演练基线；结项时已清理本地测试制品，正式 ZIP 及 node1 的正式解包制品仍在仓库外保留，可按原 run 信息重新发布。
 
 关联资料见 [GitHub workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)、[kind 镜像导入](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster) 和 [Kubernetes 服务代理](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster-services/)。

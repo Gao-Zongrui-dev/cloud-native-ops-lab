@@ -1,10 +1,12 @@
-# 环境预检
+# 初始环境预检记录
+
+本文件保留项目启动阶段的预检结果。最终容器运行环境采用 Rocky Linux，项目现有环境的验收结果见 [综合验收清单](acceptance-checklist.md)。
 
 ## 目的
 
 确认本机能承担 Linux 自动化与 kind 实验，并在安装或运行前识别缺项。P0 的只读脚本不会安装软件、启动容器、创建集群或修改 VMware 配置。
 
-## 当前记录
+## 初始记录
 
 - 宿主机：Windows 11 build 22631；检测到 VMware Workstation 26.0.0 已安装。
 - 计划：两台 Rocky Linux 9 虚拟机，每台 2 vCPU、3 GB 内存、25 GB 磁盘；kind 使用单节点。
@@ -22,8 +24,6 @@
 
 脚本只输出工具是否在当前 PATH 中、版本和本机资源概要；它不会读取或显示凭据。若输出显示工具缺失，可能是尚未安装，也可能是当前 PATH 不包含其位置。
 
-## 后续功能验证
+## 预检结论
 
-安装与环境准备完成后，在确认 Docker 守护进程和 Linux containers 模式可用的前提下，依次验证容器运行、kind 集群创建、节点 Ready 和指定集群删除。创建、删除集群会修改本地容器环境；执行前先确认目标名称不存在，不要删除其他集群。记录使用的版本、日期、结果和失败信息。
-
-Windows 上 Docker Desktop 通常使用 WSL 2 后端，kind 需要 Linux 容器。预检通过并不保证 VMware 与 WSL 同时运行时性能足够，应按实际可用内存分时运行。
+Windows 保留为代码编辑、Git 与 SSH 客户端；容器及 kind 运行在专用 Rocky Linux 受控节点。迁移原因见 [历史技术决策](project-route-v2-rocky-container.md)，实际安装版本、主机资源与运行结果均已列入 [综合验收清单](acceptance-checklist.md)。

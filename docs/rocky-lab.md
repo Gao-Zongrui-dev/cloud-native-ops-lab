@@ -1,8 +1,10 @@
-# Rocky Linux 虚拟机实验准备
+# Rocky Linux 虚拟机实验准备记录
+
+本文件保留最初的虚拟机准备与隔离要求，最终环境及实测版本见 [工作日志](work-log.md) 和 [综合验收清单](acceptance-checklist.md)。
 
 ## 目标和隔离范围
 
-为本项目新建两台 VMware 虚拟机，使用 Rocky Linux 9 x86_64 的 Minimal 安装镜像；不打开、克隆、修改或删除旧项目的虚拟机。两台机器只用于本地 Linux 与 Ansible 练习。后续 kind 阶段按资源情况关闭它们。
+为本项目新建两台 VMware 虚拟机，使用 Rocky Linux 9 x86_64 的 Minimal 安装镜像；不打开、克隆、修改或删除旧项目的虚拟机。控制节点承担 Ansible 管理，受控节点承载 Docker 和 kind 实验。
 
 选择 Rocky Linux 9 是为了延续 systemd、dnf、firewalld 与 SELinux 的练习。Minimal 镜像只提供基础系统，后续所需软件由项目配置安装。安装时核对官方镜像的校验值，并记录具体版本。
 

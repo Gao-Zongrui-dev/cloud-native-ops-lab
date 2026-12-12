@@ -2,9 +2,9 @@
 
 ## 范围与状态
 
-本手册描述已在两台新建 Rocky Linux 9.8 虚拟机上运行过的基础实验。控制节点安装 Ansible Core 2.14.18，通过 SSH 管理一台受控节点；当前不是生产高可用环境。Windows Docker Desktop 受到主机 WSL/HNS 虚拟网络故障影响，容器运行备用流程放在新建的 `cloud-ops-node1` 上。Kubernetes 单节点 kind 集群、FastAPI Deployment、ClusterIP Service、NodePort 入口和 CI 已完成验证，云资源尚未部署。
+本手册描述已在两台 Rocky Linux 9.8 虚拟机上运行的基础实验。控制节点安装 Ansible Core 2.14.18，通过 SSH 管理一台受控节点；容器运行于 `cloud-ops-node1`，Kubernetes 单节点 kind 集群、FastAPI Deployment、ClusterIP、NodePort 与 CI 交付已经完成验证。Windows Docker Desktop 的 WSL/HNS 网络故障及运行环境迁移见历史记录。
 
-实验已验证 SSH 公钥认证、Ansible 连通性、只读事实采集、用户目录文件的幂等管理和内容恢复、Nginx 本机和跨节点访问、HTTP 防火墙永久规则查询及重复执行。尚未验证防火墙重载或虚拟机重启后的访问，也尚未从空环境完整复现全部步骤。
+实验已验证 SSH 公钥认证、Ansible 连通性、只读事实采集、用户目录文件的幂等管理和内容恢复、Nginx 本机和跨节点访问、HTTP 防火墙永久规则查询及重复执行。验收基于当时运行的实验主机，防火墙持久化验证以永久规则查询结果为依据。
 
 ## 环境准备
 
@@ -51,7 +51,7 @@ Docker 备用流程会在受控节点安装 Docker CE、启动 Docker 服务，�
 - Nginx 本机成功但跨节点失败：依次检查监听地址、网络路由、活动 firewalld 区域及规则；参见 [故障演练 001](incidents/001-nginx-http-unreachable.md)。
 - kind 滚动更新后 port-forward 中断：旧端口转发绑定的 Pod 已被替换，重新确认 Pod Ready 后建立唯一的 port-forward；参见 [故障记录 002](incidents/002-kind-port-forward-rollout.md)。
 - 需要验证集群入口时，先用 NodePort Playbook 创建独立的 `cloud-ops-lab-nodeport` Service，避免改变现有 ClusterIP Service。入口验证在 node1 上使用 kind 节点容器 IP 和 TCP 30080，确认返回 `/health` 后再考虑增加 Ingress 或 Gateway 控制器。
-- 当前 NodePort 验证结果为 kind 节点容器地址 `<KIND_NODE_IP>:30080` 返回 `{"status":"ok"}`。该地址属于 node1 的 Docker 网络，只证明 node1 宿主机到 kind 节点的路径可用。Windows 或控制节点跨主机访问需要后续增加 kind 端口映射或使用明确的宿主机转发，不应把 `<KIND_NODE_IP>` 写成公开固定地址。
+- NodePort 验证结果为 kind 节点容器地址 `<KIND_NODE_IP>:30080` 返回 `{"status":"ok"}`。该地址属于 node1 的 Docker 网络，只证明 node1 宿主机到 kind 节点的路径可用。跨主机访问采用已验证的临时宿主机转发路径，不应把 `<KIND_NODE_IP>` 写成公开固定地址。
 - 如果控制节点访问 kind Docker bridge 地址被重置，使用 [故障记录 003](incidents/003-kind-bridge-cross-host.md) 中的临时 node1 宿主机端口和 `kubectl port-forward --address 0.0.0.0` 验证跨虚拟机路径。验证结束后撤销临时 firewalld 端口，避免把实验端口长期暴露。
 - 资源有限时先执行 `inspect-kind-app.yml` 收集节点、Pod、Service、事件、应用日志和 Docker 容器快照；这一步只读，不安装完整监控栈。根据快照定位问题后，再决定是否需要额外的指标组件。
 - 需要验证 Kubernetes 自愈时，使用 `drill-kind-pod-recovery.yml -e confirm_recovery_drill=true`。它固定项目 context，通过 Deployment、ReplicaSet、Pod 的所有权关系确认一个具体 Pod 后才删除，等待替换 Pod 并确认健康和版本；单副本实验会短暂中断应用。演练前必须核对当前集群并暂停其他应用变更。

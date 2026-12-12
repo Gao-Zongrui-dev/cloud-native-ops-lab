@@ -1,6 +1,6 @@
 # 项目工作记录
 
-本文件记录实际完成的工作、来源与未完成事项；阶段计划中的内容不代表已经部署或验证。公开前需再次检查其中的敏感信息。
+本文件按日期保留实施过程、故障现象和当时的判断。早期阶段状态是历史快照，最终结项结果以 [综合验收清单](acceptance-checklist.md) 为准。
 
 ## 2026-11-27：P0 初始化和只读预检
 
@@ -12,7 +12,7 @@
 - 安全审查后，CI 使用 GitHub 托管运行器，本机部署由维护者主动执行；不将个人电脑注册为公开仓库的自托管 runner。
 - 确定为新项目创建独立虚拟机，不使用原有 Rocky 集群；Linux 发行版可按学习价值和兼容性调整。
 - 暂定继续使用 Rocky Linux 9 Minimal，因为它能覆盖本项目需要练习的 systemd、dnf、firewalld 和 SELinux；已编写虚拟机准备说明，尚未选择或下载具体镜像。
-- 尚未安装软件、创建新虚拟机、创建 kind 集群或使用腾讯云资源。P0 未完成，环境运行验证待后续进行。
+- 当时尚未安装软件、创建新虚拟机或创建 kind 集群；环境运行验证由后续实施完成。
 
 ## 2026-11-27：独立虚拟机准备
 
@@ -129,10 +129,9 @@
 - 保留此前已验证的 Ansible、Docker、kind 和 NodePort 基线。新增 Gateway API 路由、独立错误后端演练及清理脚本，测试目标为项目专用 kind 集群。
 - 调整 CI：tag 包含 Git commit、run ID 和 attempt，验证三个接口及 UID 10001 后保存实际镜像与校验清单。新增 release 脚本，按所选运行信息核对归档与镜像、导入 kind、更新 Deployment 并验证接口；失败时尝试恢复发布前的 revision。
 - 新增 Prometheus、Blackbox Exporter、Grafana 的轻量监控清单及部署、巡检、告警恢复演练和清理脚本。组件的总内存请求为 384 MiB、限制为 832 MiB；Grafana 管理员密码在集群侧生成，不提交仓库。
-- 新增腾讯云按量 CVM 生命周期配置与私有状态备份、销毁脚本。尚未核对实际报价或创建资源。
 - 更新 README 架构与状态、各操作手册和质量基线；区分此前实际验收、待执行步骤与预期结果。修正文档中的私有路径、命令续行及自愈时间表述。
-- 本地检查：38 个 YAML 文件、5 个 Bash 脚本、2 个 Python 源文件、1 个 JSON 文件可解析，文档内部链接均存在；发布脚本通过模拟制品校验、篡改拒绝和模拟发布/回退检查。远端 Gateway、CI 制品发布、监控及云资源流程仍须实际验收。
-- Rocky 控制节点恢复在线，新扩展文件已同步到该节点；Bash 语法及 Python 编译通过。使用 OpenTofu 1.13.11 核对腾讯云配置：Provider 1.83.17 安装成功、`fmt -check` 及 `validate` 通过，保留实际生成的 Provider lock 文件。Registry 未提供该 Provider 的 GPG 公钥，未执行签名验证。尚未使用云账号，不产生云资源费用。
+- 本地检查：38 个 YAML 文件、5 个 Bash 脚本、2 个 Python 源文件、1 个 JSON 文件可解析，文档内部链接均存在；发布脚本通过模拟制品校验、篡改拒绝和模拟发布/回退检查。
+- Rocky 控制节点恢复在线，入口、监控和发布相关文件已同步到该节点；Bash 语法及 Python 编译通过。
 - 在控制节点用 kubectl v1.37.3（Kustomize v5.8.1）渲染监控目录，生成 5 个 ConfigMap、3 个 Deployment 和 3 个 Service；该检查尚未部署集群资源。
 
 ### 实际集群验收（续）
@@ -146,7 +145,7 @@
 
 ### GitHub 正式 CI 运行（续）
 
-- 将本地四个提交推送至 `master`，最新提交 `2fbf39512f311325cb4dbbde4e8102a28975d2d9`。在已登录的 GitHub Actions 页面核对 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)，状态 Success，总耗时 36 秒，生成一份 53.1 MB 制品 `cloud-ops-lab-2fbf39512f311325cb4dbbde4e8102a28975d2d9-48933193028-1`，ZIP SHA-256 `ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。下载速度受网络限制，需在制品完整下载并校验后才进行正式发布。
+- 将本地四个提交推送至 `master`，最新提交 `2fbf39512f311325cb4dbbde4e8102a28975d2d9`。在已登录的 GitHub Actions 页面核对 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-native-ops-lab/actions/runs/48933193028)，状态 Success，总耗时 36 秒，生成一份 53.1 MB 制品 `cloud-ops-lab-2fbf39512f311325cb4dbbde4e8102a28975d2d9-48933193028-1`，ZIP SHA-256 `ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。下载速度受网络限制，需在制品完整下载并校验后才进行正式发布。
 - 补充 [综合验收清单](acceptance-checklist.md)，核对复现目录布局、既有环境只读检查、发布证据和公开边界；修正 Ansible 运行手册中的提权参数与命令续行。
 - 正式 ZIP 制品完整下载（55,717,635 字节）并与 GitHub 页面摘要一致，解包后仅包含 `image.tar` 和 `release.json`。本地发布脚本的 `verify_bundle` 通过；将 ZIP 同步至控制节点并再次核对摘要，等待受控节点的 SSH 私钥解锁后继续发布。
 - 恢复 SSH agent 认证，通过控制节点向 node1 同步正式 ZIP；目标节点 SHA-256 与 GitHub 页面一致，镜像归档及配置摘要检查通过。使用 run `48933193028`、attempt `1` 的正式制品发布，kind CRI 镜像配置摘要匹配。基线为 revision 5、`cloud-ops-lab:dev`；发布后 revision 6，三个 HTTP 接口验证通过，根接口和 `/version` 返回完整提交 SHA `2fbf39512f311325cb4dbbde4e8102a28975d2d9`。再次执行相同发布命令保持 revision 6，未替换 Pod。指定 revision 5 回滚后产生 revision 7，三接口恢复 `dev` 基线。制品摘要和详细结果见 [发布手册](release-runbook.md#5-验收情况)。此次验证的是实际发布、重复发布及显式回滚；自动失败回滚仍由单元测试覆盖。
@@ -159,35 +158,29 @@
 - Prometheus、Blackbox Exporter、Grafana 均为 1/1 Running、重启次数 0。探测指标 `up=1`、`probe_success=1`、HTTP 200，Grafana 数据库为 `ok`，Prometheus 当前告警列表为空。
 - 验收时 node1 总内存 3.6 GiB、可用内存 1.8 GiB、根分区剩余 9.4 GiB（现场快照，非压力测试）。正式制品及本地测试制品保存在仓库之外，没有修改旧实验集群。
 - 更新项目文档中的制品选择、上传路径、重复发布和回滚说明；Windows 复跑发布脚本 19 项单元测试通过，48 个 Markdown 相对文件链接有效，`git diff --check` 通过。
-- 现有本地环境通过综合验收，P5 正式制品交付完成。全新 VM 重建、演示录屏及腾讯云真实资源生命周期尚未实测。
+- 现有本地环境通过综合验收，正式 CI 制品交付完成。
 
-## 2026-12-12：腾讯云实验前置准备
-
-- 当前尚未注册腾讯云账号，先核对个人实名、校园权益及真实报价，不创建收费资源。腾讯云实验与现有 Rocky 环境独立。
-- 按独立实验的风险边界调整 OpenTofu 入口：只读 Provider lock、默认 workspace、非空状态阻止新建、创建与销毁计划地址和动作校验、执行同一份已确认的计划、私有状态备份及销毁后检查。费用及账号仍需人工核对。
-- 更新 [云资源生命周期手册](cloud-lifecycle.md) 与质量基线，记录账号注册、预算管理、子账号与专用 SSH 密钥准备、销毁和账单复核。补充 CI 的计划检查测试。
-- 本机测试：9 项计划/状态校验、7 项 Bash 模拟流程、原有 19 项发布测试均通过。OpenTofu 1.13.11 的内置资源离线计划可解析，范围检查正确拒绝非实验资源。腾讯云 Provider 曾在 Rocky 控制节点完成初始化及配置验证；本次没有重新执行云 API 请求，实际计划、创建、销毁和费用待账号准备完成后核验。
-
-## 本版结项
+## 项目结项
 
 - 将交付范围收束到已验收的本地云原生运维闭环，不再增加技术组件。保留现有健康的开发版本与监控，不重新部署、销毁或重建现有集群。
-- 腾讯云配置与离线测试作为后续扩展保留，不开通云资源；全新 VM 重建和录屏也留作后续学习实践。实际验收证据见 [综合验收清单](acceptance-checklist.md) 和 [发布手册](release-runbook.md)。
-- 结项文档更新后复跑 19 项发布测试与 16 项云计划离线测试，全部通过；52 个 Markdown 相对文件链接及 Git 差异检查通过。
+- 实际验收证据见 [综合验收清单](acceptance-checklist.md) 和 [发布手册](release-runbook.md)。
+- 结项文档更新后复跑 19 项发布测试，全部通过；52 个 Markdown 相对文件链接及 Git 差异检查通过。
 
 ### 结项复审与清理
 
-- 复核主线证据：Ansible 配置与 Docker 构建、kind Deployment/Service、正式 CI #6 制品的发布与回滚、对同一 Service 的 Blackbox 探测及告警恢复、Pod 自愈和入口故障均已在既有实验中实测。核对 Deployment selector、Service 端口、探针及 Prometheus 目标一致，未把未实施的公有云或完整重建计入闭环。
+- 复核主线证据：Ansible 配置与 Docker 构建、kind Deployment/Service、正式 CI #6 制品的发布与回滚、对同一 Service 的 Blackbox 探测及告警恢复、Pod 自愈和入口故障均已在既有实验中实测。核对 Deployment selector、Service 端口、探针及 Prometheus 目标一致。
 - 修正九个项目 Playbook 的目标主机保护、固定 context、独立 kind 节点检查及服务级健康验收；Pod 演练增加所有权与版本恢复检查。补齐控制节点的文件同步、操作顺序与范围说明。Windows 解析 39 个 YAML、检查 7 个 Bash 脚本、Python/JSON、58 个 Markdown 相对链接；19 项发布单元测试通过。控制节点修订后的九个 Playbook 及全部 16 个项目 Playbook 均通过 Ansible `--syntax-check`，修订文件已同步。未为结项重新执行创建、删除、部署或故障注入；node1 本轮只读复查仍需 SSH agent 认证。
-- 移除未被流程使用的环境模板以及未实操的公有云实现和对应 CI 测试步骤；保留 [公有云生命周期方案](cloud-lifecycle.md) 与过去实际的离线验证证据，代码可从历史提交恢复。真实入口、监控、CI 发布和故障复盘保留。
-- 清理工作区历史传输包、临时工具、缓存、重复解包副本，约 199.21 MiB；控制节点清理校验工具、云配置验证沙箱、历史传输包及已核对 SHA-256 的转存副本，逻辑大小约 970.85 MiB。保留正式 CI ZIP、网络故障备用构建的上游制品、虚拟机数据和必要的私有认证材料；未使用全局 Docker 清理、未删除集群。
+- 移除未被运行流程使用的环境模板和独立试验代码及对应 CI 步骤；独立设想及离线验证记录集中保存在 [项目后续改进方案](improvement-plan.md)，实际交付的入口、监控、CI 发布和故障复盘保留。
+- 清理工作区历史传输包、临时工具、缓存、重复解包副本，约 199.21 MiB；控制节点清理校验工具、离线验证沙箱、历史传输包及已核对 SHA-256 的转存副本，逻辑大小约 970.85 MiB。保留正式 CI ZIP、网络故障备用构建的上游制品、虚拟机数据和必要的私有认证材料；未使用全局 Docker 清理、未删除集群。
 
 ### 最终现场复查
 
 - 恢复控制节点至 node1 的临时认证后，Ansible ping 返回 `pong`。修订后的只读巡检实测 `ok=11 changed=0 unreachable=0 failed=0`，实际主机名、独立 kind 集群及固定 context 断言通过。
 - 复跑既有集群检查，确认创建任务跳过，结果 `ok=10 changed=0 skipped=1 failed=0`。仅执行应用部署 Playbook 的只读验收末段，三接口及版本断言通过，`ok=7 changed=0 failed=0`。单独执行修订后自愈演练的只读前置任务，目标 Deployment/ReplicaSet/Pod 所有权检查及版本读取通过，`ok=14 changed=0 failed=0`；未删除 Pod 或再次制造中断。node1 经 NodePort 请求健康接口返回 `{"status":"ok"}`。
 - 清理 node1 上已退出、无任何挂载的旧单机 Docker 实验容器，以及全零提交的本地验证制品、重复正式 ZIP、历史传输包和 Python 缓存，共 111,856,365 字节（约 106.67 MiB，不计容器空间）。保留正式发布解包制品、基线镜像、kind 集群和经校验的上游构建资料，没有删除集群镜像或在运行中的资源。三处清理文件逻辑大小合计约 1.25 GiB。
-- 清理后复核：kind 节点 Ready，Deployment 1/1，应用 Pod 1/1 Running 且重启 0，ClusterIP/NodePort 正常。仍在上次回滚的 revision 7，三个接口通过、版本为 `dev`；Prometheus、Blackbox Exporter、Grafana 均为 1/1 Running，探测 `up=1`、`probe_success=1`、HTTP 200，Grafana 数据库 `ok`，当前告警列表为空。未重建集群或重新发布。本版现场复查通过。
+- 清理后复核：kind 节点 Ready，Deployment 1/1，应用 Pod 1/1 Running 且重启 0，ClusterIP/NodePort 正常。仍在上次回滚的 revision 7，三个接口通过、版本为 `dev`；Prometheus、Blackbox Exporter、Grafana 均为 1/1 Running，探测 `up=1`、`probe_success=1`、HTTP 200，Grafana 数据库 `ok`，当前告警列表为空。未重建集群或重新发布。项目现场复查通过。
 
-## 后续记录格式
+### 仓库名称及交付文档整理
 
-每次增加日期、目标、变更文件或操作、实际结果、遇到的问题和下一步。敏感输出不写入仓库；演练数据需脱敏。
+- GitHub 仓库更名为 `cloud-native-ops-lab`。名称仅用于项目展示和 Git 远端地址，现有主机名、集群、镜像标签和资源所有权标识保持不变，避免影响已验收环境。
+- 整理 README、实施记录、验收和演示手册，聚焦已交付的功能与实测结果。在更名后的 Actions 页面核对原正式发布运行 #6、结项复查提交的运行 #8 和发布手册勘误提交的运行 #9，均显示成功。

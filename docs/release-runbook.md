@@ -113,7 +113,7 @@ echo
 - Windows 和 Rocky node1 均通过 `python -m unittest discover -s scripts/release/tests -v` 的 19 项测试，覆盖制品校验、归档路径限制、重复发布和模拟失败回滚。
 - node1 使用原有 `cloud-ops-lab:dev` 镜像构建了明确标记为 `local-validation` 的测试镜像。采用全零提交 SHA 和模拟运行标识生成测试归档，以验证本机 Docker 导出的实际文件格式；它不是 GitHub Actions 制品。
 - 本地测试归档打包及 SHA-256 校验通过，导入 kind 后 CRI 镜像配置摘要匹配。更新镜像及版本后 rollout 成功，三个应用接口检查通过。第二次发布同一测试制品不再更新 Deployment；执行显式旧 revision 回滚，三个接口恢复 `dev`。
-- GitHub 托管运行器 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)（`2fbf39512f311325cb4dbbde4e8102a28975d2d9`，run ID `48933193028`，attempt `1`）因 push 触发，状态 Success，耗时 36 秒。成功生成正式镜像制品（53.1 MB），GitHub 页面所示 ZIP 摘要为 `sha256:ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。
+- GitHub 托管运行器 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-native-ops-lab/actions/runs/48933193028)（`2fbf39512f311325cb4dbbde4e8102a28975d2d9`，run ID `48933193028`，attempt `1`）因 push 触发，状态 Success，耗时 36 秒。成功生成正式镜像制品（53.1 MB），GitHub 页面所示 ZIP 摘要为 `sha256:ea41f34fd4bddd49b1db50c87b91acfe820a4c75b219c2f0de7dffe8ea08c0cf`。
 - 正式制品已下载，ZIP SHA-256 与 GitHub 页面一致；同步至控制节点及 node1 后分别复核 ZIP 摘要。镜像归档 SHA-256 为 `fc6573e29d0f1bdf8dccf8649c01aa48def43e30cdfe20a297206667b9270b19`，镜像配置摘要为 `sha256:9fe563c66599819c3bc350e2a53ac34d60088b4026456b30d47defa19b2e654a`，与导入后的 kind CRI 镜像配置摘要一致。
 
 ### 正式制品发布结果

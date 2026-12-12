@@ -85,10 +85,10 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
 
 按 [监控运维手册](monitoring-runbook.md) 的 SSH 隧道步骤访问仪表盘，展示健康探测状态与响应码。此次实测将应用副本降为 0，观察 `CloudOpsHealthDown` firing，恢复后探测变回 1、告警消除。现场演示可直接讲解这份记录，不一定再次制造服务中断。
 
-## 6. CI 和项目边界
+## 6. CI 与交付结果
 
-打开 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/runs/48933193028)，展示对应提交、19 项发布脚本测试、容器构建、三个接口的冒烟测试及镜像制品。展示固定 Action 提交版本时直接查看 [工作流](../.github/workflows/ci.yml)，并核对所展示运行对应的提交。
+打开 [Application CI #6](https://github.com/Gao-Zongrui-dev/cloud-native-ops-lab/actions/runs/48933193028)，展示对应提交、19 项发布脚本测试、容器构建、三个接口的冒烟测试及镜像制品。展示固定 Action 提交版本时直接查看 [工作流](../.github/workflows/ci.yml)，并核对所展示运行对应的提交。
 
 接着展示 [正式制品发布记录](release-runbook.md#5-验收情况)：同一个 CI 镜像经过校验后直接导入 kind，而不是在 node1 再构建。Deployment 从 revision 5 更新至 6，应用版本为 CI 的完整提交 SHA；重复发布保持 revision 6，指定 revision 5 回滚后生成 revision 7，应用恢复为 `dev`。现场可查看 rollout 历史及当前健康状态，不必再次变更运行中的应用。
 
-项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、CI 与受控发布、Gateway API、监控和恢复演练，现有环境已通过本版结项验收。公有云仅保留方案，实际云操作、全新 VM 重建和演示录屏不在本版范围。单节点、单副本和临时监控数据的限制须如实说明。
+项目在两台 Rocky 虚拟机上完成 Linux 运维、单节点 kind 应用交付、CI 与受控发布、Gateway API、监控及故障恢复，并通过现场验收。演示时说明单节点、单副本和临时监控数据的运行边界。

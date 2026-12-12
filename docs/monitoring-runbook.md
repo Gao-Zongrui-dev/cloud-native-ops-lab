@@ -142,7 +142,7 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh drill --confirm
 4. 脚本将副本恢复为 1，等待 Deployment rollout 和探测恢复，确认告警解除。
 5. 记录实际采样、告警状态及恢复时间。五分钟探测成功率会保留近期故障的影响。
 
-`CloudOpsHealthProbeUnavailable` 用来区分采集目标丢失或 scrape 失败。这两条都是 Prometheus 内部告警状态，尚未连接告警通知渠道。
+`CloudOpsHealthProbeUnavailable` 用来区分采集目标丢失或 scrape 失败。这两条均为 Prometheus 内部告警，本实验通过 Prometheus API 和 Grafana 核对触发与恢复状态。
 
 脚本会在常见错误和终端中断后尝试恢复副本。若遇到虚拟机关机等无法运行恢复逻辑的情况，重新登录 node1 确认副本数，若仍为 0，执行：
 

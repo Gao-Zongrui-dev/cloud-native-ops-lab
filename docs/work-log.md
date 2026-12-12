@@ -135,6 +135,15 @@
 - Rocky 控制节点恢复在线，新扩展文件已同步到该节点；Bash 语法及 Python 编译通过。使用 OpenTofu 1.13.11 核对腾讯云配置：Provider 1.83.17 安装成功、`fmt -check` 及 `validate` 通过，保留实际生成的 Provider lock 文件。Registry 未提供该 Provider 的 GPG 公钥，未执行签名验证。尚未使用云账号，不产生云资源费用。
 - 在控制节点用 kubectl v1.37.3（Kustomize v5.8.1）渲染监控目录，生成 5 个 ConfigMap、3 个 Deployment 和 3 个 Service；该检查尚未部署集群资源。
 
+### 实际集群验收（续）
+
+- 恢复控制节点至 node1 的 SSH agent 认证，确认主机名、固定集群 context、节点 Ready、应用 1/1 和磁盘余量。将已提交的扩展归档同步至 node1，未修改旧 Rocky 三节点环境。
+- P4/P6 部署遇到官方镜像仓库 TCP 连接失败，GHCR 与 Docker 官方 ECR Public 可用。在保留标准入口的前提下，使用带校验信息的官方 cloud-provider-kind v0.12.0、Envoy v1.33.2 与 Grafana 13.0.15 发布制品构建独立的本地镜像。Envoy 的上游签名由项目发布公钥指纹确认；其二进制 SHA-256 与清单一致。详细定位见 [镜像仓库连接故障复盘](incidents/005-image-registry-connectivity.md)。
+- P4 实测：首次本地 Envoy 启动遇到终端日志权限问题，追加容器内 tty 补充组而不修改宿主机设备权限；重新构建自检通过。Gateway `Programmed=True`，HTTPRoute `Accepted=True`、`ResolvedRefs=True`，两个正常端点 HTTP 200。错误后端演练返回 `BackendNotFound` 和 HTTP 500，修正后恢复 HTTP 200，正常入口始终为 HTTP 200。从控制节点经临时 SSH 隧道访问正常入口成功；Envoy 进程用户为 `envoy`。清理 Gateway、路由、代理及控制器后 ClusterIP 和 NodePort 保留。
+- P6 实测：Prometheus、Blackbox Exporter 均正常启动，Grafana 官方镜像拉取失败后使用已校验的 OSS 软件包构建镜像并导入 kind，修复 Kustomize overlay 循环引用。三组件均为 `1/1 Running`。`up=1`、`probe_success=1`、HTTP 状态码 200，Grafana 数据库健康；认证 API 核对 5 个仪表盘面板、数据源及探测指标。模拟单副本中断时 `probe_success=0`，告警 firing；恢复副本后探测为 1、告警 resolved。重复执行本地监控部署时现有资源均为 unchanged，验证再次通过。监控保留运行，Gateway 已清理，node1 可用内存约 1.8 GiB、根分区剩余约 9.7 GiB（现场快照，非峰值测量）。
+- 发布脚本补充 19 项标准库单元测试及归档安全校验，Windows 与 Rocky node1 实测均通过。使用明确标记的本地测试镜像构造实际 Docker 归档（全零提交 SHA、模拟运行标识），打包校验与 kind 导入成功，CRI 配置摘要匹配。一次原子更新镜像和版本后 rollout 及三个 HTTP 接口验证通过；重复发布被识别为已部署，没有再修改 Deployment；显式回滚至旧 revision 后恢复 `cloud-ops-lab:dev` 与 `APP_VERSION=dev`，三个接口再次通过。该归档仅用于本地验证，不是 GitHub Actions 产物；新版 CI 真实制品发布仍需推送后验收。
+- 最终复查：Ansible ping 返回 `pong`，kind 节点 `Ready`，应用为 `1/1 Running`，原 ClusterIP/NodePort 均存在，项目 Gateway/HTTPRoute 已清理；Prometheus、Blackbox Exporter、Grafana 都为 `1/1 Running` 且没有重启。监控查询为 HTTP 200，`probe_success=1`，Grafana 数据库 `ok`，Prometheus 当前告警列表为空。Windows 本地通过 39 个 YAML、9 个 Bash、3 个 Python 和 1 个 JSON 文件解析、19 项单元测试及文档链接检查。
+
 ## 后续记录格式
 
 每次增加日期、目标、变更文件或操作、实际结果、遇到的问题和下一步。敏感输出不写入仓库；演练数据需脱敏。

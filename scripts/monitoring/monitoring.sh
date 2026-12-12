@@ -8,11 +8,19 @@ app_namespace=cloud-ops
 app_deployment=cloud-ops-lab
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 manifest_dir="$script_dir/../../k8s/monitoring"
+local_manifest_dir="$script_dir/../../k8s/monitoring-local-grafana"
+local_grafana_image=localhost/cloud-ops-grafana:13.0.15-local
 
 usage() {
   cat <<'EOF'
-Usage: monitoring.sh deploy | verify | drill --confirm | cleanup --confirm
+Usage: monitoring.sh deploy [--local-grafana | --official-grafana]
+       monitoring.sh verify | verify-probes | drill --confirm | cleanup --confirm
 
+deploy defaults to the official image on a fresh install, and preserves the
+local Grafana image on an existing fallback deployment. Use an explicit option
+to switch sources.
+
+verify-probes validates Prometheus and Blackbox without requiring Grafana.
 drill temporarily stops the single application replica and restores it.
 cleanup deletes this project's monitoring namespace and temporary data.
 EOF
@@ -73,17 +81,22 @@ wait_metric() {
 
 wait_deployments() {
   local deployment
-  for deployment in prometheus blackbox-exporter grafana; do
+  for deployment in "$@"; do
     monitor rollout status "deployment/$deployment" --timeout=300s
   done
 }
 
-verify() {
-  wait_deployments
+verify-probes() {
+  wait_deployments prometheus blackbox-exporter
   monitor get pods,services
   wait_metric 'up{job="cloud-ops-health"}' 1
   wait_metric 'probe_success{job="cloud-ops-health"}' 1
   wait_metric 'probe_http_status_code{job="cloud-ops-health"}' 200
+}
+
+verify() {
+  verify-probes
+  wait_deployments grafana
   kube --request-timeout=10s get --raw \
     "/api/v1/namespaces/$namespace/services/http:grafana:http/proxy/api/health" |
     python3 -c '
@@ -111,6 +124,7 @@ deploy() {
   app rollout status "deployment/$app_deployment" --timeout=120s
   free -h
   df -h /
+  local selection="${1:-}" apply_dir="$manifest_dir" current_image
   local existing_namespace owner
   existing_namespace="$(kube get namespace "$namespace" --ignore-not-found -o name)"
   if [[ -n "$existing_namespace" ]]; then
@@ -120,12 +134,27 @@ deploy() {
       return 1
     fi
   fi
+  # Preserve the selected local fallback on routine deployment reruns. Switching
+  # back to the official registry requires an explicit operator choice.
+  current_image=
+  if [[ -n "$existing_namespace" ]]; then
+    current_image="$(monitor get deployment grafana --ignore-not-found \
+      -o jsonpath='{.spec.template.spec.containers[?(@.name=="grafana")].image}')"
+  fi
+  if [[ "$selection" == --local-grafana || ( -z "$selection" && "$current_image" == "$local_grafana_image" ) ]]; then
+    apply_dir="$local_manifest_dir"
+  fi
+  if [[ ! -f "$apply_dir/kustomization.yml" ]]; then
+    printf 'Monitoring Kustomization not found: %s\n' "$apply_dir" >&2
+    return 1
+  fi
+  printf 'Monitoring manifest: %s\n' "$apply_dir"
   kube apply -f "$manifest_dir/namespace.yml"
   # Preserve the bootstrap credential across ordinary deployment reruns.
   if [[ -z "$(monitor get secret grafana-admin --ignore-not-found -o name)" ]]; then
     create_admin_secret
   fi
-  kube apply -k "$manifest_dir"
+  kube apply -k "$apply_dir"
   verify
 }
 
@@ -167,7 +196,8 @@ restore_application() {
 }
 
 drill() (
-  verify
+  # Alert evaluation and recovery depend on probes, not Grafana.
+  verify-probes
   if [[ "$(app get deployment "$app_deployment" -o jsonpath='{.spec.replicas}')" != 1 ]]; then
     printf 'This drill requires exactly one application replica.\n' >&2
     return 1
@@ -203,7 +233,12 @@ cleanup() {
 }
 
 case "${1:-}" in
-  deploy|verify)
+  deploy)
+    [[ $# == 1 || ( $# == 2 && ( "$2" == --local-grafana || "$2" == --official-grafana ) ) ]] || { usage >&2; exit 2; }
+    guard_target
+    deploy "${2:-}"
+    ;;
+  verify|verify-probes)
     [[ $# == 1 ]] || { usage >&2; exit 2; }
     guard_target
     "$1"

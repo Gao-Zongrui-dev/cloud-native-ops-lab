@@ -63,8 +63,30 @@ kubectl --context kind-cloud-ops-lab -n cloud-ops rollout status \
 
 现场可以展示 [自愈演练记录](incidents/004-kind-pod-self-healing.md)。如需实操，先按记录里的步骤核对集群、命名空间和应用 Pod。当前 Deployment 只有一个副本，替换 Pod 期间服务可能短暂不可用。可接受中断时，再从控制节点运行演练。
 
-## 5. CI 和项目边界
+## 5. Gateway API 与监控
+
+原有集群不用重建即可验证 Gateway API。node1 的官方镜像拉取一度失败，最终使用可校验的官方发布二进制构建本地控制器与 Envoy。已保留这两个本地镜像，可在 node1 执行：
+
+```bash
+cd ~/cloud-ops-lab
+GATEWAY_CONTROLLER_SOURCE=local GATEWAY_ENVOY_SOURCE=local \
+  bash scripts/gateway/entry.sh setup
+bash scripts/gateway/entry.sh drill
+bash scripts/gateway/entry.sh cleanup
+```
+
+结合 [入口实验手册](gateway-runbook.md)，展示 Gateway Programmed、Route 条件、错误后端 HTTP 500 和修正后 HTTP 200。正常路由在演练期间保持健康。
+
+监控实验已部署 Prometheus、Blackbox Exporter 与 Grafana。检查三个组件及探测状态：
+
+```bash
+bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh verify
+```
+
+按 [监控运维手册](monitoring-runbook.md) 的 SSH 隧道步骤访问仪表盘，展示健康探测状态与响应码。此次实测将应用副本降为 0，观察 `CloudOpsHealthDown` firing，恢复后探测变回 1、告警消除。现场演示可直接讲解这份记录，不一定再次制造服务中断。
+
+## 6. CI 和项目边界
 
 打开 [Application CI](https://github.com/Gao-Zongrui-dev/cloud-ops-project/actions/workflows/ci.yml)，选择一条已确认成功的运行，展示对应提交、容器构建和三个接口的冒烟测试。展示固定 Action 提交版本时直接查看 [工作流](../.github/workflows/ci.yml)，并核对所展示运行对应的提交。
 
-项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、CI、入口排查和恢复演练。后续扩展包括版本可追溯的发布、Gateway API、完整监控和云资源实验。
+项目实测范围是两台 Rocky 虚拟机上的 Linux 运维、单节点 kind 应用交付、基础 CI、Gateway API、监控和恢复演练。新版 CI 制品发布与回滚待远端验收；云资源实验已验证 OpenTofu 配置，但仍需核对费用及真实资源生命周期。单节点、单副本和临时监控数据的限制须如实说明。

@@ -5,11 +5,11 @@
 ## 当前验收状态
 
 - P0–P3 核心实验已验证，包含 Rocky 两节点基础运维、Docker Engine、FastAPI、kind、Deployment、Service、环境变量升级、回滚和 Pod 自愈。完整环境复现仍待验收。
-- P4 NodePort 本机访问和跨虚拟机临时端口转发已验证；Gateway API 路由与故障演练待实测。
-- P5 早期 GitHub Actions 已在 `master` 分支通过；从 CI 制品发布指定版本及回滚的流程待实测。
-- P6 只读巡检和 Pod 自愈演练已验证；Prometheus/Grafana 监控实验待实测。
+- P4 已验证 NodePort 本机访问、跨虚拟机临时端口转发、Gateway API 正常路由和错误后端修复，并按范围清理入口资源。Gateway 使用已校验的官方发布二进制构建本地镜像的备用路线。
+- P5 早期 GitHub Actions 已在 `master` 分支通过；新版制品校验、导入 kind、发布、重复发布和回滚已使用本地测试镜像实测，正式 CI 制品链路待完成。
+- P6 已验证只读巡检、Pod 自愈、Prometheus/Blackbox Exporter 健康探测、Grafana 仪表盘与数据源，以及服务中断告警和恢复状态；未配置外部告警通知渠道。
 - P7 OpenTofu 配置已在 Rocky 控制节点完成 Provider 初始化与配置验证，账号资格、实际报价、真实计划、创建和销毁待核对。
-- P8 演示手册已准备，完整复现、录屏及最终证据待整理。
+- P8 演示手册、实际故障复盘和架构说明已准备；完整复现、录屏及最终证据待整理。
 
 ## 共同完成标准
 

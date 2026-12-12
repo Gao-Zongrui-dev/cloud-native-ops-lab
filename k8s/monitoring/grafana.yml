@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: grafana
-          image: docker.io/grafana/grafana:13.0.15
+          image: docker.io/grafana/grafana:13.0.15@sha256:29019833a04e907bfcf9f1e02a5f17aaed87398718a8612529a9b80c4980e00c
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

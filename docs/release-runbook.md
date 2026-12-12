@@ -97,4 +97,11 @@ echo
 
 确认恢复的是发布前的镜像标签、版本值和健康状态。之后可以使用同一 CI 制品重新运行发布脚本，验证重复发布的行为。发布后的版本变更继续走这个入口；`deploy-app-on-kind.yml` 中的首次开发环境部署仍使用 `:dev`，重新执行会把版本恢复为开发清单。
 
-本阶段的验收以实际成功的 CI 制品、node1 发布结果和人工回滚证据为准；当前脚本和发布流程尚未完成远端实测。关联资料见 [GitHub workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)、[kind 镜像导入](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster) 和 [Kubernetes 服务代理](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster-services/)。
+## 5. 验收情况
+
+- Windows 和 Rocky node1 均通过 `python -m unittest discover -s scripts/release/tests -v` 的 19 项测试，覆盖制品校验、归档路径限制、重复发布和模拟失败回滚。
+- node1 使用原有 `cloud-ops-lab:dev` 镜像构建了明确标记为 `local-validation` 的测试镜像。采用全零提交 SHA 和模拟运行标识生成测试归档，以验证本机 Docker 导出的实际文件格式；它不是 GitHub Actions 制品。
+- 本地测试归档打包及 SHA-256 校验通过，导入 kind 后 CRI 镜像配置摘要匹配。更新镜像及版本后 rollout 成功，三个应用接口检查通过。第二次发布同一测试制品不再更新 Deployment；执行显式旧 revision 回滚，三个接口恢复 `dev`。
+- GitHub 托管运行器生成的正式制品仍待新版本推送后验收，测试归档保留在本地且不进入公开仓库。
+
+关联资料见 [GitHub workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)、[kind 镜像导入](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster) 和 [Kubernetes 服务代理](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster-services/)。

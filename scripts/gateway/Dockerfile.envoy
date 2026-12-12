@@ -1,0 +1,33 @@
+# Local lab fallback for the exact Envoy release expected by cloud-provider-kind.
+# The controller invokes bash -c and writes /home/envoy/envoy.yaml at startup.
+ARG BASE_IMAGE=public.ecr.aws/docker/library/debian:trixie-slim
+FROM ${BASE_IMAGE}
+ARG BASE_IMAGE
+ARG RELEASE_SHA256
+LABEL org.opencontainers.image.title="Envoy (local release binary)" \
+      org.opencontainers.image.source="https://github.com/envoyproxy/envoy" \
+      org.opencontainers.image.version="1.33.2" \
+      io.cloud-ops-project.gateway.envoy-sha256="${RELEASE_SHA256}" \
+      io.cloud-ops-project.gateway.base-image="${BASE_IMAGE}"
+
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        bash ca-certificates libgcc-s1 libstdc++6 passwd util-linux; \
+    rm -rf /var/lib/apt/lists/*; \
+    groupadd --system envoy; \
+    useradd --system --gid envoy --home-dir /home/envoy --create-home envoy; \
+    usermod --append --groups tty envoy
+
+COPY --chown=0:0 --chmod=0755 envoy /usr/local/bin/envoy
+COPY --chown=0:0 --chmod=0755 envoy-entrypoint.sh /usr/local/bin/cloud-ops-envoy-entrypoint
+RUN printf '%s  /usr/local/bin/envoy\n' "$RELEASE_SHA256" | sha256sum -c - && \
+    /usr/local/bin/envoy --version
+ENV HOME=/home/envoy
+WORKDIR /home/envoy
+# The controller explicitly starts as root; drop to the Envoy user before
+# executing its generated Bash command, like the upstream image entrypoint.
+ENTRYPOINT ["/usr/local/bin/cloud-ops-envoy-entrypoint"]
+CMD ["envoy", "--version"]
+# No EXPOSE: the Gateway is reached via the kind bridge. Its admin port must
+# not be published to the VM by the provider's --publish-all option.

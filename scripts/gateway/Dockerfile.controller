@@ -1,0 +1,15 @@
+# Repackage the verified upstream release binary using the same runtime base
+# as the cloud-provider-kind v0.12.0 Dockerfile. This is a local lab artifact.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+ARG BASE_IMAGE
+ARG RELEASE_SHA256
+LABEL org.opencontainers.image.title="cloud-provider-kind (local release binary)" \
+      org.opencontainers.image.source="https://github.com/kubernetes-sigs/cloud-provider-kind" \
+      org.opencontainers.image.version="0.12.0" \
+      io.cloud-ops-project.gateway.release-sha256="${RELEASE_SHA256}" \
+      io.cloud-ops-project.gateway.base-image="${BASE_IMAGE}"
+
+COPY --chown=0:0 --chmod=0755 cloud-provider-kind /bin/cloud-provider-kind
+ENTRYPOINT ["/bin/cloud-provider-kind"]

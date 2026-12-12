@@ -6,9 +6,9 @@
 
 ## 当前状态
 
-**已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、环境变量版本变更及回滚、NodePort 本机访问、跨虚拟机临时端口转发、GitHub Actions 基础 CI、只读巡检及 Pod 自愈。
+**已验证：** 两台 Rocky Linux 虚拟机、Ansible 基础运维、Nginx、Docker Engine 上的非 root FastAPI 容器、kind 单节点集群、应用 Deployment 与 Service、环境变量版本变更及回滚、NodePort 本机访问、跨虚拟机临时端口转发、Gateway API 路由及故障恢复、GitHub Actions 基础 CI、只读巡检及 Pod 自愈、Prometheus/Grafana 监控与告警恢复。腾讯云 OpenTofu 配置已完成初始化和验证。
 
-**待实测：** Gateway API 路由与故障演练、CI 镜像制品发布与回滚、Prometheus/Grafana 监控与告警恢复、腾讯云资源生命周期，以及完整环境复现。配置、脚本和相应操作手册已准备。具体结果见 [工作记录](docs/work-log.md)。
+**待实测：** 新版 GitHub Actions 托管运行器生成的正式制品发布与回滚（本地测试制品已验证发布、重复发布和回滚）、腾讯云真实资源生命周期，以及完整环境复现。具体结果见 [工作记录](docs/work-log.md)。Gateway 与监控的官方制品本地构建备用路线见 [镜像仓库连接故障复盘](docs/incidents/005-image-registry-connectivity.md)。
 
 ## 实验架构
 
@@ -21,8 +21,8 @@ flowchart LR
     Win --> Repo[GitHub repository]
     Repo --> CI[GitHub Actions / build and smoke tests]
     CI -.->|verified image artifact| Node
-    Kind -.-> Gateway[Gateway API]
-    Kind -.-> Monitoring[Prometheus / Grafana]
+    Kind --> Gateway[Gateway API]
+    Kind --> Monitoring[Prometheus / Grafana]
 ```
 
 实线表示已验证的组件关系，虚线表示本阶段新增、等待验收的路径。Windows Docker Desktop 后端受 WSL/HNS 故障影响，因此容器和 Kubernetes 实验迁到 Rocky Linux。云资源实验与本地集群独立。

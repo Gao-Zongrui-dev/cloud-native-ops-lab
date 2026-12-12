@@ -8,7 +8,13 @@ gateway=cloud-ops-lab-gateway
 route=cloud-ops-lab-route
 fault_route=cloud-ops-lab-fault
 controller=cloud-ops-lab-gateway-controller
-image=registry.k8s.io/cloud-provider-kind/cloud-controller-manager:v0.12.0
+# Digest recorded in the upstream Kubernetes image promotion manifest.
+official_image=registry.k8s.io/cloud-provider-kind/cloud-controller-manager@sha256:1b97632e5dfec8f83c7e970cf18cedb9e6b707e272011d712cabf6ab59d323c9
+local_image=cloud-ops-project/cloud-provider-kind:v0.12.0-local
+release_sha256=5716aca8f01a85172c12f3b6329c70f151bec02c91b6f600c9f230845ee138e6
+envoy_sha256=bd2ff87c5efc95fd7880d710915f573c1aab4d9c55d8da886dcd91df43fad741
+local_envoy_registry=localhost/cloud-ops-project
+local_envoy_image="$local_envoy_registry/envoyproxy/envoy:v1.33.2"
 main_host=api.cloud-ops-lab.example
 fault_host=fault.cloud-ops-lab.example
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -108,22 +114,63 @@ check_provider_scope() {
 }
 
 start_controller() {
-    local other_controllers
+    local other_controllers image source envoy_source envoy_registry current_registry
+    local -a envoy_env=()
+    source=${GATEWAY_CONTROLLER_SOURCE:-registry}
+    case $source in
+        registry) image=$official_image ;;
+        local)
+            image=$local_image
+            [[ $(docker image inspect "$image" --format '{{index .Config.Labels "io.cloud-ops-project.gateway.release-sha256"}}' 2>/dev/null) == "$release_sha256" ]] ||
+                fail "Build the verified local controller image with build-local-controller.sh first."
+            ;;
+        *) fail "GATEWAY_CONTROLLER_SOURCE must be registry or local." ;;
+    esac
+    # Only the explicit local mode changes the provider's registry prefix.
+    # Its upstream image name and version are never altered.
+    envoy_source=${GATEWAY_ENVOY_SOURCE:-registry}
+    envoy_registry=
+    case $envoy_source in
+        registry) ;;
+        local)
+            [[ $(docker image inspect "$local_envoy_image" --format '{{index .Config.Labels "io.cloud-ops-project.gateway.envoy-sha256"}}' 2>/dev/null) == "$envoy_sha256" ]] ||
+                fail "Build the verified local Envoy image with build-local-envoy.sh first."
+            envoy_registry=$local_envoy_registry
+            envoy_env=(--env "CLOUD_PROVIDER_KIND_REGISTRY_URL=$envoy_registry")
+            ;;
+        *) fail "GATEWAY_ENVOY_SOURCE must be registry or local." ;;
+    esac
     other_controllers=$(docker ps --format '{{.Image}} {{.Names}}' |
-        awk -v expected="$controller" '$1 ~ /cloud-provider-kind\// && $2 != expected {print $2}')
+        awk -v expected="$controller" '$1 ~ /cloud-provider-kind[\/:@]/ && $2 != expected {print $2}')
     [[ -z $other_controllers ]] || fail "An additional cloud-provider-kind container is running."
     if controller_exists; then
         check_controller
         [[ $(docker inspect --format '{{.Config.Image}}' "$controller") == "$image" ]] ||
             fail "The existing controller uses a different image."
+        current_registry=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$controller" |
+            awk -F= '$1 == "CLOUD_PROVIDER_KIND_REGISTRY_URL" {print substr($0, index($0, "=")+1)}')
+        [[ $current_registry == "$envoy_registry" ]] || fail "Clean up this Gateway before changing the Envoy source."
     else
         docker run -d --rm --name "$controller" \
             --label io.cloud-ops-project.gateway=true \
+            --label "io.cloud-ops-project.gateway.image-source=$source" \
+            --label "io.cloud-ops-project.gateway.envoy-source=$envoy_source" \
             --network host \
             -v /var/run/docker.sock:/var/run/docker.sock \
+            "${envoy_env[@]}" \
             "$image" --gateway-channel standard
     fi
-    docker image inspect "$image" --format 'Controller digest: {{join .RepoDigests " "}}'
+    printf 'Controller source: %s\n' "$source"
+    docker image inspect "$image" --format 'Controller image ID: {{.Id}}'
+    if [[ $source == registry ]]; then
+        printf 'Published image reference: %s\n' "$official_image"
+    else
+        docker image inspect "$image" --format 'Release archive SHA256: {{index .Config.Labels "io.cloud-ops-project.gateway.release-sha256"}}; base image: {{index .Config.Labels "io.cloud-ops-project.gateway.base-image"}}'
+    fi
+    printf 'Envoy source: %s\n' "$envoy_source"
+    if [[ $envoy_source == local ]]; then
+        docker image inspect "$local_envoy_image" --format 'Envoy image ID: {{.Id}}; release SHA256: {{index .Config.Labels "io.cloud-ops-project.gateway.envoy-sha256"}}; base image: {{index .Config.Labels "io.cloud-ops-project.gateway.base-image"}}'
+    fi
 }
 
 wait_for_class() {
@@ -163,6 +210,23 @@ gateway_address() {
     # The existing Docker/VMware lab uses IPv4. Require an allocated address.
     [[ $address =~ ^[0-9]+(\.[0-9]+){3}$ ]] || fail "No IPv4 Gateway address assigned."
     printf '%s\n' "$address"
+}
+
+report_gateway_proxy() {
+    local proxy registry actual_image expected_image
+    proxy=$(docker ps --filter "label=io.x-k8s.cloud-provider-kind.gateway.name=$cluster/$namespace/$gateway" \
+        --format '{{.Names}}')
+    [[ -n $proxy && $proxy != *$'\n'* ]] || fail "Expected exactly one running proxy for this Gateway."
+    registry=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$controller" |
+        awk -F= '$1 == "CLOUD_PROVIDER_KIND_REGISTRY_URL" {print substr($0, index($0, "=")+1)}')
+    case $registry in
+        '') expected_image=docker.io/envoyproxy/envoy:v1.33.2 ;;
+        "$local_envoy_registry") expected_image=$local_envoy_image ;;
+        *) fail "Unexpected controller Envoy registry." ;;
+    esac
+    actual_image=$(docker inspect --format '{{.Config.Image}}' "$proxy")
+    [[ $actual_image == "$expected_image" ]] || fail "Gateway proxy uses an unexpected image: $actual_image"
+    docker inspect --format 'Gateway proxy: {{.Name}}; image: {{.Config.Image}}; image ID: {{.Image}}' "$proxy"
 }
 
 wait_for_proxy_removal() {
@@ -231,6 +295,7 @@ with open(sys.argv[1], encoding="utf-8") as response:
     if not isinstance(version, str) or not version:
         raise SystemExit("Application version is missing")
 PY
+    report_gateway_proxy
     kube get gateway,httproute -o wide
     kube get service cloud-ops-lab cloud-ops-lab-nodeport
 }

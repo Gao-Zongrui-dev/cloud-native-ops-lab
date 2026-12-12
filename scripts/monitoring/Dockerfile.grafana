@@ -1,0 +1,43 @@
+# Offline-registry fallback: package the verified upstream Grafana OSS release.
+# No third-party Grafana image or source build is needed.
+ARG BASE_IMAGE=public.ecr.aws/docker/library/debian:trixie-slim
+FROM ${BASE_IMAGE}
+ARG GRAFANA_VERSION=13.0.15
+LABEL org.opencontainers.image.title="Cloud Ops Lab Grafana" \
+      org.opencontainers.image.version="${GRAFANA_VERSION}" \
+      org.opencontainers.image.source="https://github.com/grafana/grafana"
+
+# The build-context bind mount avoids retaining the 269 MB .deb in an image layer.
+RUN --mount=type=bind,source=grafana.deb,target=/tmp/grafana.deb \
+    set -eux; \
+    echo 'd821d6dec1829baf3e81c99f197fced4a62f16331dc4df487d83a7ce5ba58e5c  /tmp/grafana.deb' | sha256sum -c -; \
+    test "$(dpkg-deb -f /tmp/grafana.deb Package)" = grafana; \
+    test "$(dpkg-deb -f /tmp/grafana.deb Architecture)" = amd64; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates libfontconfig1 musl tzdata /tmp/grafana.deb; \
+    rm -rf /var/lib/apt/lists/*; \
+    groupmod -g 472 grafana; \
+    usermod -u 472 -g 472 grafana; \
+    install -d -o 472 -g 472 /var/lib/grafana/plugins /var/lib/grafana/log; \
+    install -d /usr/share/grafana/data/plugins-bundled; \
+    if [ -d /var/lib/grafana/plugins-bundled ]; then \
+        cp -a /var/lib/grafana/plugins-bundled/. /usr/share/grafana/data/plugins-bundled/; \
+        rm -rf /var/lib/grafana/plugins-bundled; \
+    fi; \
+    chgrp -R 472 /etc/grafana; \
+    chmod -R g+rX /etc/grafana; \
+    chown 472:472 /var/lib/grafana; \
+    /usr/share/grafana/bin/grafana server -v
+
+ENV GF_PATHS_HOME=/usr/share/grafana \
+    GF_PATHS_DATA=/var/lib/grafana \
+    GF_PATHS_LOGS=/var/lib/grafana/log \
+    GF_PATHS_PLUGINS=/var/lib/grafana/plugins \
+    GF_PATHS_BUNDLED_PLUGINS=/usr/share/grafana/data/plugins-bundled \
+    GF_PATHS_PROVISIONING=/etc/grafana/provisioning \
+    HOME=/usr/share/grafana
+WORKDIR /usr/share/grafana
+USER 472:472
+EXPOSE 3000
+ENTRYPOINT ["/usr/share/grafana/bin/grafana", "server", "--homepath=/usr/share/grafana", "--config=/etc/grafana/grafana.ini", "--packaging=docker"]

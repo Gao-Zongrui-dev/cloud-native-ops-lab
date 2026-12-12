@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tarfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 CLUSTER = "cloud-ops-lab"
@@ -54,15 +54,60 @@ def inspect_image(image, commit):
     return info["Id"]
 
 
+def archive_path(name):
+    path = PurePosixPath(name)
+    if (
+        not name
+        or path.is_absolute()
+        or ".." in path.parts
+        or "\\" in name
+        or re.match(r"^[A-Za-z]:", path.as_posix())
+    ):
+        raise ValueError(f"Unsafe archive path: {name!r}")
+    return path.as_posix()
+
+
 def archive_image_id(archive, image, commit):
     # Docker's image store can report an index digest or a configuration
     # digest. The exported configuration digest is stable across both stores.
     with tarfile.open(archive, "r:") as bundle:
-        entries = json.load(bundle.extractfile("manifest.json"))
-        tags = entries[0].get("RepoTags") if len(entries) == 1 else None
-        if not tags or any(tag not in (image, f"docker.io/library/{image}") for tag in tags):
+        # Check the outer Docker archive before handing it to kind. Layer tar
+        # files remain opaque, but their outer entries must be ordinary files.
+        members = {}
+        for member in bundle:
+            name = archive_path(member.name)
+            if name in members or not (member.isfile() or member.isdir()):
+                raise ValueError(f"Unsafe or duplicate archive entry: {member.name!r}")
+            members[name] = member
+
+        def regular_member(name):
+            member = members.get(archive_path(name))
+            if member is None or not member.isfile():
+                raise ValueError(f"Missing regular archive member: {name!r}")
+            return member
+
+        def read_member(name):
+            member = regular_member(name)
+            with bundle.extractfile(member) as stream:
+                return stream.read()
+
+        entries = json.loads(read_member("manifest.json"))
+        if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict):
             raise ValueError("The archive must contain only the selected release image.")
-        config_bytes = bundle.extractfile(entries[0]["Config"]).read()
+        tags = entries[0].get("RepoTags")
+        if not isinstance(tags, list) or not tags or any(
+            tag not in (image, f"docker.io/library/{image}") for tag in tags
+        ):
+            raise ValueError("The archive must contain only the selected release image.")
+        config_name = entries[0].get("Config")
+        if not isinstance(config_name, str):
+            raise ValueError("Missing image configuration path.")
+        layers = entries[0].get("Layers")
+        if not isinstance(layers, list) or not layers or not all(isinstance(layer, str) for layer in layers):
+            raise ValueError("Invalid image layer paths.")
+        for layer in layers:
+            regular_member(layer)
+        config_bytes = read_member(config_name)
         config = json.loads(config_bytes)
         if config.get("config", {}).get("Labels", {}).get("org.opencontainers.image.revision") != commit:
             raise ValueError("Archive image revision label does not match the selected commit.")
@@ -95,10 +140,13 @@ def package(directory):
 def verify_bundle(directory, commit, run_id, attempt):
     image = image_reference(commit, run_id, attempt)
     manifest = json.loads((directory / "release.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("A release manifest must be a JSON object.")
     expected = {"commit": commit, "run_id": run_id, "run_attempt": attempt, "image": image}
     if any(manifest.get(key) != value for key, value in expected.items()):
         raise ValueError("Bundle metadata does not match the commit and run selected by the operator.")
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", manifest.get("image_id", "")):
+    image_id = manifest.get("image_id")
+    if not isinstance(image_id, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id):
         raise ValueError("Invalid image ID in the release manifest.")
     archive = directory / "image.tar"
     if sha256_file(archive) != manifest.get("archive_sha256"):

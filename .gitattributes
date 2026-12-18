@@ -8,3 +8,6 @@ Dockerfile text eol=lf
 Dockerfile.* text eol=lf
 *.json text eol=lf
 *.hcl text eol=lf
+
+# Windows PowerShell 脚本检出为 CRLF，仓库内文本仍按 Git 的标准格式存储。
+*.ps1 text eol=crlf

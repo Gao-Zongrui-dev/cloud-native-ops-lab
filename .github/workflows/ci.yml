@@ -42,6 +42,7 @@ jobs:
           echo "RELEASE_IMAGE=cloud-ops-lab:sha-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
 
       - name: 构建 Docker 镜像
+        # OCI 标签记录源码仓库及提交 SHA，供发布制品校验与问题追溯使用。
         run: |
           docker build --tag "$RELEASE_IMAGE" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
@@ -120,6 +121,7 @@ jobs:
           retention-days: 14
 
       - name: 输出容器日志
+        # 测试失败时同样收集日志，在清理容器之前保留排查信息。
         if: always()
         run: |
           if docker container inspect cloud-ops-lab-ci >/dev/null 2>&1; then

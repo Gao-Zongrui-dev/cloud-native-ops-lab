@@ -67,14 +67,14 @@ flowchart LR
 
 ## 项目目录
 
-```text
-ansible/                    # 主机配置与自动化部署
-app/                        # FastAPI 服务及 Dockerfile
-k8s/                        # Kubernetes 应用、入口与监控清单
-scripts/                    # 发布、监控、Gateway 和预检工具
-.github/workflows/          # GitHub Actions 工作流
-docs/                       # 实施记录、操作手册与故障复盘
-```
+| 目录 | 内容 |
+| --- | --- |
+| [`ansible/`](ansible/) | 主机配置与自动化部署 |
+| [`app/`](app/) | FastAPI 服务及 Dockerfile |
+| [`k8s/`](k8s/) | Kubernetes 应用、入口与监控清单 |
+| [`scripts/`](scripts/) | [发布、监控、Gateway 和预检工具索引](scripts/README.md) |
+| [`.github/workflows/`](.github/workflows/) | GitHub Actions 工作流 |
+| [`docs/`](docs/) | 实施记录、操作手册与故障复盘 |
 
 ## 实验范围
 

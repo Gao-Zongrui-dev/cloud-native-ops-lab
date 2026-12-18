@@ -8,6 +8,20 @@ Ansible 在 `cloud-ops-control` 上运行，通过 SSH 管理 `cloud-ops-node1`�
 
 从仓库同步时，控制节点目录须包含 `playbooks/`、`roles/`、`collections/`、`scripts/healthcheck.sh`（来自 `ansible/scripts/`）和根目录的 `app/`、`k8s/`。本项目的 Kubernetes Playbook 使用固定 context `kind-cloud-ops-lab`，验证受控主机实际名称及独立单节点集群，不操作其他集群。
 
+## 常用运维入口
+
+| 场景 | Playbook | 操作性质 |
+| --- | --- | --- |
+| 主机信息检查 | `inspect.yml` | 只读 |
+| 服务依赖排查 | `inspect-services.yml` | 只读 |
+| Kubernetes 应用巡检 | `inspect-kind-app.yml` | 只读 |
+| Kubernetes 应用部署 | `deploy-app-on-kind.yml` | 变更 |
+| Pod 自愈演练 | `drill-kind-pod-recovery.yml` | 需显式确认，可能短暂中断 |
+
+排障时优先选择只读任务。执行变更前，先核对 inventory、目标主机和集群，并使用 `ansible-playbook --syntax-check` 检查对应 Playbook。
+
+## 实验操作记录
+
 在控制节点的交互式会话中，加载受保护的项目密钥（如果当前会话已加载则无需重复）：
 
 ```bash

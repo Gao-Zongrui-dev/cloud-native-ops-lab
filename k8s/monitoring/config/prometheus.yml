@@ -7,7 +7,7 @@ storage:
   tsdb:
     retention:
       time: 6h
-      # Keep room in the 512 MiB volume for WAL and current head data.
+      # 为预写日志（WAL）和当前 Head 数据预留 512 MiB 卷中的空间。
       size: 256MB
 
 rule_files:
@@ -29,8 +29,7 @@ scrape_configs:
     static_configs:
       - targets:
           - http://cloud-ops-lab.cloud-ops.svc.cluster.local:8000/health
-    # Preserve the tested URL as the instance label. Blackbox performs the
-    # actual request when Prometheus scrapes its /probe endpoint.
+    # 保留被探测的 URL 作为 instance 标签；Prometheus 采集 /probe 端点时，由 Blackbox 发起实际请求。
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

@@ -1,5 +1,5 @@
 ---
-- name: Deploy Nginx on managed hosts
+- name: 在受控主机部署 Nginx
   hosts: managed
   gather_facts: true
   become: true

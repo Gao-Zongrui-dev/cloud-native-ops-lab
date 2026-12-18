@@ -18,18 +18,18 @@
 也可以在 Windows 项目目录通过已登录的 GitHub CLI 下载指定制品（将示例变量替换为目标运行的信息）：
 
 ```powershell
-$runId = Read-Host "GitHub Actions run ID"
-$attempt = Read-Host "GitHub Actions run attempt"
+$runId = Read-Host "请输入 GitHub Actions 运行编号（run ID）"
+$attempt = Read-Host "请输入运行尝试次数（attempt）"
 $runJson = gh run view $runId --json headSha,status,conclusion
-if ($LASTEXITCODE -ne 0) { throw "Cannot read the selected run." }
+if ($LASTEXITCODE -ne 0) { throw "无法读取所选的 CI 运行记录。" }
 $run = $runJson | ConvertFrom-Json
 if ($run.status -ne 'completed' -or $run.conclusion -ne 'success') {
-    throw "Select a successful CI run."
+    throw "请选择已经成功完成的 CI 运行。"
 }
-# Use the selected run's commit, not the current local HEAD.
+# 使用所选 CI 运行对应的提交，而不是本地当前 HEAD。
 $commit = $run.headSha
 gh run download $runId -n "cloud-ops-lab-$commit-$runId-$attempt" -D "$env:USERPROFILE\Downloads\cloud-ops-release-$runId-$attempt"
-if ($LASTEXITCODE -ne 0) { throw "Artifact download failed." }
+if ($LASTEXITCODE -ne 0) { throw "发布制品下载失败。" }
 ```
 
 ## 2. 发布前检查
@@ -61,9 +61,9 @@ kubectl --context kind-cloud-ops-lab -n cloud-ops rollout history deployment/clo
 在 node1 上输入之前记录的提交 SHA、run ID 和运行次数：
 
 ```bash
-read -rp 'Full commit SHA: ' commit
-read -rp 'GitHub Actions run ID: ' run_id
-read -rp 'Run attempt: ' attempt
+read -rp '请输入完整提交 SHA：' commit
+read -rp '请输入 GitHub Actions 运行编号（run ID）：' run_id
+read -rp '请输入运行尝试次数（attempt）：' attempt
 
 python3 ~/cloud-ops-lab/scripts/release/release.py deploy \
   ~/cloud-ops-lab/releases/"$run_id-$attempt" \
@@ -90,7 +90,7 @@ kubectl --context kind-cloud-ops-lab -n cloud-ops get pods -o wide
 首次发布成功后可进行一次回滚演练。在 node1 查询 revision 历史，确认要恢复的是第 3 节记录的旧 revision，再执行：
 
 ```bash
-read -rp 'Previous confirmed revision: ' previous_revision
+read -rp '请输入已确认的上一版本 revision：' previous_revision
 kubectl --context kind-cloud-ops-lab -n cloud-ops rollout undo \
   deployment/cloud-ops-lab --to-revision="$previous_revision"
 kubectl --context kind-cloud-ops-lab -n cloud-ops rollout status \

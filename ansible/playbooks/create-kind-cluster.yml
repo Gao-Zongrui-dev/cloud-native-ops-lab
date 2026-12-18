@@ -1,5 +1,5 @@
 ---
-- name: Create the project kind cluster on the managed node
+- name: 在受控节点创建项目 kind 集群
   hosts: managed
   gather_facts: true
   become: false
@@ -14,62 +14,62 @@
     kind_cluster_name: cloud-ops-lab
 
   pre_tasks:
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - ansible_facts['hostname'] == 'cloud-ops-node1'
           - kind_cluster_name == 'cloud-ops-lab'
-        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+        fail_msg: "此 Playbook 仅允许在 cloud-ops-node1 上执行。"
 
   tasks:
-    # This check makes reruns safe and avoids replacing an existing cluster.
-    - name: Check for an existing kind cluster
+    # 检查已有集群，避免重复执行时替换原集群。
+    - name: 检查是否已有 kind 集群
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters
       changed_when: false
       check_mode: false
 
-    - name: Refuse to create or reuse a cluster on a shared kind host
+    - name: 确认主机未承载其他 kind 集群
       ansible.builtin.assert:
         that:
           - kind_clusters.stdout_lines in [[], ['cloud-ops-lab']]
-        fail_msg: "Only the dedicated cloud-ops-lab kind cluster may exist on this node."
+        fail_msg: "此节点仅允许存在项目专用的 cloud-ops-lab kind 集群。"
 
-    - name: Create the project kind cluster
+    - name: 创建项目 kind 集群
       ansible.builtin.command: "/usr/local/bin/kind create cluster --name {{ kind_cluster_name }} --wait 120s"
       when: kind_cluster_name not in kind_clusters.stdout_lines
       register: kind_create
       changed_when: true
 
-    - name: Verify the Kubernetes control plane
+    - name: 检查 Kubernetes 控制平面
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab cluster-info
       register: cluster_info
       changed_when: false
 
-    - name: Confirm context addresses only the expected single node
+    - name: 确认项目上下文仅指向预期的单节点集群
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
       register: project_nodes
       changed_when: false
 
-    - name: Refuse to continue with an unexpected cluster
+    - name: 校验集群身份，不符时停止
       ansible.builtin.assert:
         that:
           - project_nodes.stdout_lines == ['node/cloud-ops-lab-control-plane']
-        fail_msg: "The project context does not identify the expected single-node kind cluster."
+        fail_msg: "项目上下文未指向预期的单节点 kind 集群。"
 
-    - name: Wait for the project node to be Ready
+    - name: 等待项目节点进入 Ready 状态
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab wait --for=condition=Ready
         node/cloud-ops-lab-control-plane --timeout=120s
       changed_when: false
 
-    - name: Verify the kind node
+    - name: 检查 kind 节点状态
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o wide
       register: cluster_nodes
       changed_when: false
 
-    - name: Report the kind cluster
+    - name: 展示 kind 集群信息
       ansible.builtin.debug:
         msg:
           - "{{ cluster_info.stdout }}"

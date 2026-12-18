@@ -7,13 +7,13 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "FastAPI health endpoint is unavailable"
-          description: "HTTP probe failed for {{ $labels.instance }}."
+          summary: "FastAPI 健康检查接口不可用"
+          description: "对 {{ $labels.instance }} 的 HTTP 探测失败。"
       - alert: CloudOpsHealthProbeUnavailable
         expr: up{job="cloud-ops-health"} == 0 or absent(up{job="cloud-ops-health"})
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: "Prometheus cannot collect the application probe"
-          description: "The probe scrape failed or its time series is missing."
+          summary: "Prometheus 无法采集应用探测指标"
+          description: "探测指标采集失败或对应时序数据缺失。"

@@ -1,14 +1,14 @@
 ---
-- name: Allow HTTP in the configured firewalld zone
+- name: 在指定 firewalld 区域中放行 HTTP
   hosts: managed
   gather_facts: true
   become: true
   vars:
-    # Keep the zone explicit because firewalld zones are host-specific.
+    # firewalld 区域因主机而异，需要显式指定。
     cloud_ops_firewall_zone: public
 
   tasks:
-    - name: Enable HTTP now and persist it across reloads
+    - name: 立即放行 HTTP 并持久化规则
       ansible.posix.firewalld:
         zone: "{{ cloud_ops_firewall_zone }}"
         service: http

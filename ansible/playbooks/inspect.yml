@@ -1,15 +1,15 @@
 ---
-- name: Inspect managed hosts
+- name: 巡检受控主机
   hosts: managed
   gather_facts: true
   become: false
 
   tasks:
-    - name: Show basic system information
+    - name: 展示基本系统信息
       ansible.builtin.debug:
         msg:
-          - "Inventory name: {{ inventory_hostname }}"
-          - "Hostname: {{ ansible_facts['hostname'] }}"
-          - "Operating system: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
-          - "Architecture: {{ ansible_facts['architecture'] }}"
-          - "Memory: {{ ansible_facts['memtotal_mb'] }} MiB"
+          - "主机清单中的名称：{{ inventory_hostname }}"
+          - "主机名：{{ ansible_facts['hostname'] }}"
+          - "操作系统：{{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "系统架构：{{ ansible_facts['architecture'] }}"
+          - "内存：{{ ansible_facts['memtotal_mb'] }} MiB"

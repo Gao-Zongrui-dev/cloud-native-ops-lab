@@ -1,5 +1,5 @@
-# Offline-registry fallback: package the verified upstream Grafana OSS release.
-# No third-party Grafana image or source build is needed.
+# 镜像仓库不可用时的备用方案：封装已校验的上游 Grafana OSS 发布软件包。
+# 无需使用第三方 Grafana 镜像或从源码构建。
 ARG BASE_IMAGE=public.ecr.aws/docker/library/debian:trixie-slim
 FROM ${BASE_IMAGE}
 ARG GRAFANA_VERSION=13.0.15
@@ -7,7 +7,8 @@ LABEL org.opencontainers.image.title="Cloud Ops Lab Grafana" \
       org.opencontainers.image.version="${GRAFANA_VERSION}" \
       org.opencontainers.image.source="https://github.com/grafana/grafana"
 
-# The build-context bind mount avoids retaining the 269 MB .deb in an image layer.
+# 将构建上下文中的 .deb 软件包临时挂载到构建步骤，
+# 避免约 269 MB 的软件包被保留在最终镜像层中。
 RUN --mount=type=bind,source=grafana.deb,target=/tmp/grafana.deb \
     set -eux; \
     echo 'd821d6dec1829baf3e81c99f197fced4a62f16331dc4df487d83a7ce5ba58e5c  /tmp/grafana.deb' | sha256sum -c -; \

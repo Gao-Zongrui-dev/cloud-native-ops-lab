@@ -1,17 +1,17 @@
 ---
-- name: Install Nginx from configured package repositories
+- name: 从已配置的软件仓库安装 Nginx
   ansible.builtin.dnf:
     name: nginx
     state: present
 
-- name: Enable and start Nginx
+- name: 启用并启动 Nginx
   ansible.builtin.service:
     name: nginx
     enabled: true
     state: started
 
-- name: Check the default Nginx page from the managed host
-  # Verify the service locally before testing the firewalld/network path.
+- name: 从受控主机本机检查 Nginx 默认页面
+  # 先验证本机服务，再检查 firewalld 规则和网络访问路径。
   ansible.builtin.uri:
     url: http://127.0.0.1/
     status_code: 200

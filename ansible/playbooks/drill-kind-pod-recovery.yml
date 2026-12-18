@@ -1,5 +1,5 @@
 ---
-- name: Drill Kubernetes Pod self-healing and recovery
+- name: 开展 Kubernetes Pod 自愈恢复演练
   hosts: managed
   gather_facts: false
   become: false
@@ -11,42 +11,42 @@
     KUBECONFIG: /home/ops/.kube/config
 
   vars:
-    # Mutating tasks remain opt-in so a normal syntax/check run is harmless.
+    # 变更操作必须由操作者显式确认，避免常规语法或检查模式运行误触发。
     confirm_recovery_drill: false
 
   pre_tasks:
-    - name: Read the managed host name
+    - name: 读取受控主机名称
       ansible.builtin.command: hostname -s
       register: actual_hostname
       changed_when: false
       check_mode: false
 
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - actual_hostname.stdout | trim == 'cloud-ops-node1'
           - confirm_recovery_drill | bool
         fail_msg: >-
-          This drill is restricted to cloud-ops-node1 and requires
-          -e confirm_recovery_drill=true.
+          此演练仅允许在 cloud-ops-node1 上执行，且必须指定
+          -e confirm_recovery_drill=true。
 
-    - name: Verify the dedicated kind cluster is the only local cluster
+    - name: 确认本机仅运行项目专用 kind 集群
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters
       changed_when: false
       check_mode: false
       failed_when: kind_clusters.rc != 0 or kind_clusters.stdout_lines != ['cloud-ops-lab']
 
-    - name: Read nodes through the project context
+    - name: 通过项目上下文读取节点信息
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
       register: project_nodes
       changed_when: false
       check_mode: false
       failed_when: project_nodes.rc != 0 or project_nodes.stdout_lines != ['node/cloud-ops-lab-control-plane']
 
-    # Confirm the live owner chain, not just a label, before deleting a Pod.
-    - name: Read the current project Deployment
+    # 删除 Pod 前核对实际资源归属链，不能仅依赖标签。
+    - name: 读取当前项目 Deployment
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab get deployment cloud-ops-lab
         --namespace cloud-ops -o json
@@ -54,7 +54,7 @@
       changed_when: false
       check_mode: false
 
-    - name: Read the current application Pods
+    - name: 读取当前应用 Pod
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab get pods
         --namespace cloud-ops
@@ -64,24 +64,24 @@
       changed_when: false
       check_mode: false
 
-    - name: Record the proposed drill target
+    - name: 记录拟演练的目标
       ansible.builtin.set_fact:
         project_deployment: "{{ deployment_snapshot.stdout | from_json }}"
         project_pods: "{{ (pods_before.stdout | from_json)['items'] }}"
 
-    - name: Require a healthy single-replica Deployment and exactly one matching Pod
+    - name: 确认 Deployment 为健康单副本且仅匹配一个 Pod
       ansible.builtin.assert:
         that:
           - project_deployment.spec.replicas | int == 1
           - project_deployment.status.readyReplicas | default(0) | int == 1
           - project_pods | length == 1
-        fail_msg: "Inspect the application state before a single-Pod recovery drill."
+        fail_msg: "请先检查应用状态，再开展单 Pod 恢复演练。"
 
-    - name: Identify the selected Pod
+    - name: 确认选定的 Pod
       ansible.builtin.set_fact:
         project_pod: "{{ project_pods[0] }}"
 
-    - name: Require a Running Pod controlled by a ReplicaSet
+    - name: 确认 Pod 处于 Running 状态且受 ReplicaSet 控制
       ansible.builtin.assert:
         that:
           - project_pod.status.phase == 'Running'
@@ -89,9 +89,9 @@
           - project_pod.metadata.ownerReferences | default([]) | length == 1
           - project_pod.metadata.ownerReferences[0].kind == 'ReplicaSet'
           - project_pod.metadata.ownerReferences[0].controller | default(false) | bool
-        fail_msg: "A matching label alone does not establish project ownership."
+        fail_msg: "仅标签匹配不足以证明资源属于本项目。"
 
-    - name: Read the owning ReplicaSet
+    - name: 读取所属 ReplicaSet
       ansible.builtin.command:
         argv:
           - /usr/local/bin/kubectl
@@ -108,11 +108,11 @@
       changed_when: false
       check_mode: false
 
-    - name: Record the owning ReplicaSet
+    - name: 记录所属 ReplicaSet
       ansible.builtin.set_fact:
         project_replica_set: "{{ replica_set_snapshot.stdout | from_json }}"
 
-    - name: Confirm the owner chain belongs to this project Deployment
+    - name: 确认资源归属链属于本项目 Deployment
       ansible.builtin.assert:
         that:
           - project_replica_set.metadata.uid == project_pod.metadata.ownerReferences[0].uid
@@ -120,9 +120,9 @@
           - project_replica_set.metadata.ownerReferences[0].kind == 'Deployment'
           - project_replica_set.metadata.ownerReferences[0].controller | default(false) | bool
           - project_replica_set.metadata.ownerReferences[0].uid == project_deployment.metadata.uid
-        fail_msg: "The selected Pod is not controlled by deployment/cloud-ops-lab."
+        fail_msg: "选定的 Pod 不受 deployment/cloud-ops-lab 控制。"
 
-    - name: Record the service version before the drill
+    - name: 记录演练前的服务版本
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab get --raw
         /api/v1/namespaces/cloud-ops/services/cloud-ops-lab:http/proxy/version
@@ -132,7 +132,7 @@
       check_mode: false
 
   tasks:
-    - name: Delete only the project application Pod
+    - name: 仅删除项目应用 Pod
       ansible.builtin.command:
         argv:
           - /usr/local/bin/kubectl
@@ -148,7 +148,7 @@
       register: deleted_pod
       changed_when: true
 
-    - name: Wait for the Deployment to restore the application Pod
+    - name: 等待 Deployment 恢复应用 Pod
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab rollout status
         deployment/cloud-ops-lab
@@ -157,7 +157,7 @@
       register: recovery_status
       changed_when: false
 
-    - name: Read the recovered application Pod
+    - name: 读取恢复后的应用 Pod
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab get pods
         --namespace cloud-ops
@@ -166,19 +166,19 @@
       register: pods_after
       changed_when: false
 
-    - name: Confirm a new Pod is serving the application
+    - name: 记录应用恢复后的 Pod 信息
       ansible.builtin.set_fact:
         project_pods_after: "{{ (pods_after.stdout | from_json)['items'] }}"
 
-    - name: Assert that the previous Pod was replaced
+    - name: 校验原 Pod 已被替换
       ansible.builtin.assert:
         that:
           - project_pods_after | length == 1
           - project_pods_after[0].metadata.uid != project_pod.metadata.uid
           - project_pods_after[0].status.phase == 'Running'
-        fail_msg: "The expected project Pod has not been replaced."
+        fail_msg: "预期的项目 Pod 尚未被替换。"
 
-    - name: Check the recovered Service health and version
+    - name: 检查恢复后的 Service 健康状态和版本
       ansible.builtin.command:
         argv:
           - /usr/local/bin/kubectl
@@ -195,17 +195,17 @@
       delay: 2
       until: recovery_checks.rc == 0
 
-    - name: Assert the recovered application is healthy and unchanged in version
+    - name: 校验应用恢复后健康且版本未变更
       ansible.builtin.assert:
         that:
           - "(recovery_checks.results[0].stdout | from_json) == {'status': 'ok'}"
           - (recovery_checks.results[1].stdout | from_json) == (version_before.stdout | from_json)
 
-    - name: Report the recovery drill
+    - name: 展示恢复演练结果
       ansible.builtin.debug:
         msg:
-          - "Pod before drill: {{ project_pod.metadata.name }} ({{ project_pod.metadata.uid }})"
-          - "Deletion result:\n{{ deleted_pod.stdout }}"
-          - "Recovery result:\n{{ recovery_status.stdout }}"
-          - "Pod after recovery: {{ project_pods_after[0].metadata.name }}"
-          - "Health: {{ recovery_checks.results[0].stdout }}; version: {{ recovery_checks.results[1].stdout }}"
+          - "演练前的 Pod：{{ project_pod.metadata.name }} ({{ project_pod.metadata.uid }})"
+          - "删除结果：\n{{ deleted_pod.stdout }}"
+          - "恢复结果：\n{{ recovery_status.stdout }}"
+          - "恢复后的 Pod：{{ project_pods_after[0].metadata.name }}"
+          - "健康状态：{{ recovery_checks.results[0].stdout }}；版本：{{ recovery_checks.results[1].stdout }}"

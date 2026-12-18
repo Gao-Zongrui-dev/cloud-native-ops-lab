@@ -1,32 +1,31 @@
 ---
-- name: Install kind and kubectl on the project Kubernetes node
+- name: 在项目 Kubernetes 节点安装 kind 和 kubectl
   hosts: managed
   gather_facts: true
   become: true
 
   vars:
-    # kind is pinned for repeatable lab creation. kubectl follows the current
-    # stable release because the upstream client remains compatible here.
+    # 固定 kind 版本以确保实验可重复。kubectl 使用当前稳定版本，保持此环境下的客户端兼容性。
     kind_version: v0.33.0
 
   pre_tasks:
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - ansible_facts['hostname'] == 'cloud-ops-node1'
           - ansible_architecture == 'x86_64'
-        fail_msg: "This Playbook requires the x86_64 cloud-ops-node1 project node."
+        fail_msg: "此 Playbook 仅允许在 x86_64 架构的 cloud-ops-node1 项目节点执行。"
 
   tasks:
-    - name: Install download prerequisites
+    - name: 安装下载所需依赖
       ansible.builtin.dnf:
         name:
           - ca-certificates
           - curl
         state: present
 
-    - name: Download kind
+    - name: 下载 kind
       ansible.builtin.get_url:
         url: "https://kind.sigs.k8s.io/dl/{{ kind_version }}/kind-linux-amd64"
         dest: /usr/local/bin/kind
@@ -34,14 +33,14 @@
         group: root
         mode: '0755'
 
-    - name: Read the current stable kubectl release
+    - name: 获取 kubectl 当前稳定版本
       ansible.builtin.uri:
         url: https://dl.k8s.io/release/stable.txt
         return_content: true
       register: kubectl_stable_release
       changed_when: false
 
-    - name: Download kubectl
+    - name: 下载 kubectl
       ansible.builtin.get_url:
         url: "https://dl.k8s.io/release/{{ kubectl_stable_release.content | trim }}/bin/linux/amd64/kubectl"
         dest: /usr/local/bin/kubectl
@@ -49,17 +48,17 @@
         group: root
         mode: '0755'
 
-    - name: Verify kind
+    - name: 检查 kind
       ansible.builtin.command: /usr/local/bin/kind version
       register: kind_version_result
       changed_when: false
 
-    - name: Verify kubectl
+    - name: 检查 kubectl
       ansible.builtin.command: /usr/local/bin/kubectl version --client --output=yaml
       register: kubectl_version_result
       changed_when: false
 
-    - name: Report Kubernetes tooling
+    - name: 展示 Kubernetes 工具版本
       ansible.builtin.debug:
         msg:
           - "{{ kind_version_result.stdout }}"

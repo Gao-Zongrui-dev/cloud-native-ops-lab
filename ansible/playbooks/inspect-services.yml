@@ -1,22 +1,22 @@
 ---
-- name: Inspect service prerequisites
+- name: 检查服务运行的前置条件
   hosts: managed
   gather_facts: true
   become: false
 
   tasks:
-    - name: Gather service status
+    - name: 采集系统服务状态
       ansible.builtin.service_facts:
 
-    - name: Gather installed package information
+    - name: 采集已安装软件包信息
       ansible.builtin.package_facts:
         manager: auto
 
-    - name: Report SSH, firewall, SELinux, and Nginx status
+    - name: 展示 SSH、防火墙、SELinux 和 Nginx 状态
       ansible.builtin.debug:
         msg:
-          - "sshd: {{ ansible_facts.services.get('sshd.service', {}).get('state', 'not found') }}"
-          - "firewalld: {{ ansible_facts.services.get('firewalld.service', {}).get('state', 'not found') }}"
-          - "SELinux: {{ ansible_facts.selinux.status | default('unknown') }}"
-          - "Nginx package installed: {{ 'nginx' in ansible_facts.packages }}"
-          - "Nginx service: {{ ansible_facts.services.get('nginx.service', {}).get('state', 'not found') }}"
+          - "sshd 状态：{{ ansible_facts.services.get('sshd.service', {}).get('state', '未找到') }}"
+          - "firewalld 状态：{{ ansible_facts.services.get('firewalld.service', {}).get('state', '未找到') }}"
+          - "SELinux 状态：{{ ansible_facts.selinux.status | default('未知') }}"
+          - "Nginx 软件包是否已安装：{{ 'nginx' in ansible_facts.packages }}"
+          - "Nginx 服务状态：{{ ansible_facts.services.get('nginx.service', {}).get('state', '未找到') }}"

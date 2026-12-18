@@ -57,7 +57,7 @@ registry.k8s.io 会把镜像下载重定向到区域镜像后端。如果多个�
 ```bash
 cd ~/cloud-ops-lab
 sha256sum ~/cloud-provider-kind_0.12.0_linux_amd64.tar.gz
-# Expected: 5716aca8f01a85172c12f3b6329c70f151bec02c91b6f600c9f230845ee138e6
+# 预期 SHA-256：5716aca8f01a85172c12f3b6329c70f151bec02c91b6f600c9f230845ee138e6
 bash scripts/gateway/build-local-controller.sh \
   ~/cloud-provider-kind_0.12.0_linux_amd64.tar.gz
 GATEWAY_CONTROLLER_SOURCE=local bash scripts/gateway/entry.sh setup

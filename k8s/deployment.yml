@@ -25,8 +25,7 @@ spec:
       containers:
         - name: api
           image: cloud-ops-lab:dev
-          # kind receives this image explicitly with `kind load`, so it must
-          # not attempt to pull from a public registry in the local lab.
+          # 实验镜像通过 `kind load` 显式导入，避免从公有镜像仓库拉取。
           imagePullPolicy: Never
           ports:
             - name: http
@@ -36,8 +35,7 @@ spec:
             - name: APP_VERSION
               value: dev
           securityContext:
-            # The API is intentionally restricted to a non-root process with
-            # no Linux capabilities for the local deployment exercise.
+            # 应用采用非 root 身份运行，并禁止提权及额外的 Linux capabilities。
             allowPrivilegeEscalation: false
             capabilities:
               drop:
@@ -50,14 +48,14 @@ spec:
               cpu: 500m
               memory: 256Mi
           readinessProbe:
-            # Do not send Service traffic until the application answers.
+            # 应用通过就绪探针后，Service 才会向该 Pod 转发流量。
             httpGet:
               path: /health
               port: http
             initialDelaySeconds: 3
             periodSeconds: 5
           livenessProbe:
-            # Restart the container if the process stops serving health checks.
+            # 存活探针持续失败时，由 Kubernetes 重启容器。
             httpGet:
               path: /health
               port: http

@@ -38,7 +38,7 @@ bash ~/cloud-ops-lab/scripts/monitoring/monitoring.sh deploy
 up{job="cloud-ops-health"} = 1
 probe_success{job="cloud-ops-health"} = 1
 probe_http_status_code{job="cloud-ops-health"} = 200
-Grafana database: ok
+Grafana 数据库状态：ok
 ```
 
 需要交叉检查配置和查询时，在 node1 执行：
@@ -106,7 +106,7 @@ kubectl --context kind-cloud-ops-lab -n cloud-ops-monitoring port-forward \
 Windows PowerShell 中启动 SSH 本地隧道：
 
 ```powershell
-$node1Address = Read-Host "node1 current IP"
+$node1Address = Read-Host "请输入 node1 当前 IP 地址"
 ssh -N -L 13000:127.0.0.1:13000 -L 19090:127.0.0.1:19090 "ops@$node1Address"
 ```
 
@@ -118,7 +118,7 @@ kubectl --context kind-cloud-ops-lab -n cloud-ops-monitoring \
 printf '\n'
 ```
 
-用 Grafana 打开 Dashboards → Cloud Ops → Cloud Ops - Service Health。数据源和面板由配置文件自动加载。
+用 Grafana 打开 Dashboards（仪表盘）→ Cloud Ops → 云原生运维 - 服务健康监控。数据源和面板由配置文件自动加载；尚未应用中文展示配置的既有部署仍显示原仪表盘名称 `Cloud Ops - Service Health`，其 UID 与监控查询保持不变。
 
 - `probe_success`：HTTP 探测是否成功，1 表示成功，0 表示失败。
 - `probe_duration_seconds`：单次探测耗时，包括 DNS、连接与 HTTP 处理。

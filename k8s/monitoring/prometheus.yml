@@ -7,8 +7,7 @@ metadata:
     app.kubernetes.io/part-of: cloud-ops-project
 spec:
   replicas: 1
-  # The lab stores its time series in an emptyDir, and has no need for a
-  # second Prometheus process during a configuration update.
+  # 实验环境使用 emptyDir 保存时序数据，更新配置时无需同时运行两个 Prometheus 实例。
   strategy:
     type: Recreate
   selector:

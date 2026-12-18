@@ -1,11 +1,11 @@
 ---
-- name: Publish and verify a project-owned Nginx page
+- name: 发布并验证项目专用 Nginx 页面
   hosts: managed
   gather_facts: false
   become: true
 
   tasks:
-    - name: Install the project lab page
+    - name: 部署项目实验页面
       ansible.builtin.copy:
         dest: /usr/share/nginx/html/cloud-ops-lab.html
         owner: root
@@ -13,12 +13,12 @@
         mode: '0644'
         content: |
           <!doctype html>
-          <html lang="en">
+          <html lang="zh-CN">
           <head><meta charset="utf-8"><title>Cloud Ops Lab</title></head>
-          <body><h1>Cloud Ops Lab</h1><p>Managed with Ansible.</p></body>
+          <body><h1>Cloud Ops Lab</h1><p>由 Ansible 管理。</p></body>
           </html>
 
-    - name: Fetch the lab page from the managed host
+    - name: 从受控主机请求实验页面
       ansible.builtin.uri:
         url: http://127.0.0.1/cloud-ops-lab.html
         status_code: 200
@@ -26,8 +26,8 @@
         use_proxy: false
       register: cloud_ops_lab_page
 
-    - name: Verify the expected page content
+    - name: 校验页面内容符合预期
       ansible.builtin.assert:
         that:
           - "'Cloud Ops Lab' in cloud_ops_lab_page.content"
-        success_msg: Project lab page is available on the managed host.
+        success_msg: 受控主机上的项目实验页面已可访问。

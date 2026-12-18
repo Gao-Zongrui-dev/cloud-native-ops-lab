@@ -1,5 +1,5 @@
 ---
-- name: Configure managed-host base services
+- name: 配置受控主机的基础服务
   hosts: managed
   gather_facts: true
   become: true

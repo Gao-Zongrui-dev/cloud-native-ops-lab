@@ -1,4 +1,4 @@
-# Credentials and local environment
+# 凭据与本地环境配置
 .env
 .env.*
 *.pem
@@ -12,7 +12,7 @@ kubeconfig
 inventory.local.yml
 inventory.local.yaml
 
-# IaC state and local values
+# 基础设施即代码（IaC）状态与私有变量
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -23,14 +23,14 @@ inventory.local.yaml
 *.tfplan
 infra/tencentcloud/.private/
 
-# Downloaded release bundles and local image-build inputs
+# 下载的发布制品与本地镜像构建材料
 /downloads/
 /releases/
 *.deb
 *.tar
 *.tar.gz
 
-# Python and local tooling
+# Python 缓存及本地开发工具文件
 __pycache__/
 *.py[cod]
 .venv/
@@ -38,7 +38,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Logs, recordings and operating-system files
+# 日志、录屏及操作系统文件
 *.log
 *.mp4
 *.mkv

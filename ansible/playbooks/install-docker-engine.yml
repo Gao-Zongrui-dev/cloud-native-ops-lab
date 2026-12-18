@@ -1,5 +1,5 @@
 ---
-- name: Install Docker Engine on the project managed host
+- name: 在项目受控主机安装 Docker Engine
   hosts: managed
   gather_facts: true
   become: true
@@ -9,22 +9,21 @@
     DOCKER_CONTEXT: ''
 
   pre_tasks:
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - ansible_facts['hostname'] == 'cloud-ops-node1'
-        fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
+        fail_msg: "此 Playbook 仅允许在 cloud-ops-node1 上执行。继续前请检查私有主机清单。"
 
   tasks:
-    # Docker CE is the project's documented runtime. Podman is not a fallback
-    # here because its behavior and kind integration differ.
-    - name: Install repository prerequisites
+    # Docker CE 是本项目指定的运行时；Podman 的行为及 kind 集成方式不同，因此不将其作为替代方案。
+    - name: 安装软件仓库所需依赖
       ansible.builtin.dnf:
         name: dnf-plugins-core
         state: present
 
-    - name: Configure the Docker CE repository
+    - name: 配置 Docker CE 软件仓库
       ansible.builtin.get_url:
         url: https://download.docker.com/linux/centos/docker-ce.repo
         dest: /etc/yum.repos.d/docker-ce.repo
@@ -32,7 +31,7 @@
         group: root
         mode: '0644'
 
-    - name: Install Docker Engine packages
+    - name: 安装 Docker Engine 相关软件包
       ansible.builtin.dnf:
         name:
           - docker-ce
@@ -43,23 +42,23 @@
         state: present
         update_cache: true
 
-    - name: Enable and start Docker
+    - name: 启用并启动 Docker 服务
       ansible.builtin.systemd:
         name: docker
         enabled: true
         state: started
 
-    - name: Add the project operator to the Docker group
+    - name: 将项目运维用户加入 docker 组
       ansible.builtin.user:
         name: ops
         groups: docker
         append: true
 
-    - name: Verify Docker Engine
+    - name: 检查 Docker Engine
       ansible.builtin.command: docker version
       register: docker_server_version
       changed_when: false
 
-    - name: Report Docker Engine version
+    - name: 展示 Docker Engine 版本
       ansible.builtin.debug:
-        msg: "Docker Engine is available on {{ inventory_hostname }}.\n{{ docker_server_version.stdout }}"
+        msg: "{{ inventory_hostname }} 上的 Docker Engine 已可用。\n{{ docker_server_version.stdout }}"

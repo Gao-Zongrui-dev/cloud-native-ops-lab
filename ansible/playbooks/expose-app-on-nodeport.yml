@@ -1,5 +1,5 @@
 ---
-- name: Expose the project application through a Kubernetes NodePort
+- name: 通过 Kubernetes NodePort 暴露项目应用
   hosts: managed
   gather_facts: false
   become: false
@@ -16,27 +16,27 @@
     kind_node_container: cloud-ops-lab-control-plane
 
   pre_tasks:
-    - name: Read the managed host name
+    - name: 读取受控主机名称
       ansible.builtin.command: hostname -s
       register: actual_hostname
       changed_when: false
       check_mode: false
 
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - actual_hostname.stdout | trim == 'cloud-ops-node1'
-        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+        fail_msg: "此 Playbook 仅允许在 cloud-ops-node1 上执行。"
 
-    - name: Verify the dedicated kind cluster is the only local cluster
+    - name: 确认本机仅运行项目专用 kind 集群
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters
       changed_when: false
       check_mode: false
       failed_when: kind_clusters.rc != 0 or kind_clusters.stdout_lines != ['cloud-ops-lab']
 
-    - name: Read nodes through the project context
+    - name: 通过项目上下文读取节点信息
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
       register: project_nodes
       changed_when: false
@@ -44,20 +44,19 @@
       failed_when: project_nodes.rc != 0 or project_nodes.stdout_lines != ['node/cloud-ops-lab-control-plane']
 
   tasks:
-    - name: Copy the NodePort manifest to the managed node
+    - name: 将 NodePort 清单复制至受控节点
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../k8s/{{ nodeport_manifest }}"
         dest: "{{ manifest_dir }}/{{ nodeport_manifest }}"
         mode: '0644'
 
-    - name: Apply the NodePort Service
+    - name: 应用 NodePort Service 清单
       ansible.builtin.command: "/usr/local/bin/kubectl --context kind-cloud-ops-lab apply -f {{ manifest_dir }}/{{ nodeport_manifest }}"
       register: nodeport_apply
       changed_when: "'created' in nodeport_apply.stdout or 'configured' in nodeport_apply.stdout"
 
-    - name: Read the kind node container IP
-      # This address is only a node1-local Docker bridge address. Cross-host
-      # access uses the documented host port-forward path instead.
+    - name: 读取 kind 节点容器的 IP 地址
+      # 此地址是 node1 本机的 Docker 网桥地址；跨主机访问应使用文档中的宿主机端口转发路径。
       ansible.builtin.command:
         argv:
           - docker
@@ -68,14 +67,14 @@
       register: kind_node_ip
       changed_when: false
 
-    - name: Verify the NodePort Service object
+    - name: 检查 NodePort Service 资源
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab get service cloud-ops-lab-nodeport
         --namespace cloud-ops -o wide
       register: nodeport_service
       changed_when: false
 
-    - name: Verify the application through the NodePort
+    - name: 通过 NodePort 验证应用可用性
       ansible.builtin.command:
         argv:
           - curl
@@ -90,9 +89,9 @@
       register: nodeport_health
       changed_when: false
 
-    - name: Report the NodePort route
+    - name: 展示 NodePort 访问路径
       ansible.builtin.debug:
         msg:
           - "{{ nodeport_service.stdout }}"
-          - "NodePort URL: http://{{ kind_node_ip.stdout | trim }}:30080/health"
-          - "Health response: {{ nodeport_health.stdout }}"
+          - "NodePort 访问地址：http://{{ kind_node_ip.stdout | trim }}:30080/health"
+          - "健康检查响应：{{ nodeport_health.stdout }}"

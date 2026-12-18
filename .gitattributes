@@ -1,4 +1,4 @@
-# Keep shell scripts and Linux-side configuration compatible across checkouts.
+# 统一 Linux 侧脚本和配置文件的换行符，避免跨平台检出后无法正常执行。
 *.sh text eol=lf
 *.py text eol=lf
 *.yml text eol=lf

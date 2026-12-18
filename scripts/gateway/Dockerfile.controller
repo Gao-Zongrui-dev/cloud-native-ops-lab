@@ -1,5 +1,5 @@
-# Repackage the verified upstream release binary using the same runtime base
-# as the cloud-provider-kind v0.12.0 Dockerfile. This is a local lab artifact.
+# 使用与 cloud-provider-kind v0.12.0 Dockerfile 相同的运行时基础镜像，
+# 重新封装已验证的上游发布文件；该镜像仅用于本地实验。
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 

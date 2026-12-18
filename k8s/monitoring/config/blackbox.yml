@@ -8,6 +8,6 @@ modules:
       follow_redirects: false
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
-      # HTTP 200 alone is insufficient: the health response must also be OK.
+      # 仅返回 HTTP 200 不代表健康，响应体还须包含预期的状态值。
       fail_if_body_not_matches_regexp:
         - '"status"\s*:\s*"ok"'

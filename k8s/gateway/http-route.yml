@@ -17,6 +17,6 @@ spec:
             type: PathPrefix
             value: /
       backendRefs:
-        # Refer to the existing ClusterIP Service, not its NodePort or a Pod IP.
+        # 后端引用现有的 ClusterIP Service，而非 NodePort 或 Pod IP。
         - name: cloud-ops-lab
           port: 8000

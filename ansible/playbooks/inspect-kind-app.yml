@@ -1,5 +1,5 @@
 ---
-- name: Collect a lightweight Kubernetes application snapshot
+- name: 采集 Kubernetes 应用的轻量级状态快照
   hosts: managed
   gather_facts: false
   become: false
@@ -11,27 +11,27 @@
     KUBECONFIG: /home/ops/.kube/config
 
   pre_tasks:
-    - name: Read the managed host name
+    - name: 读取受控主机名称
       ansible.builtin.command: hostname -s
       register: actual_hostname
       changed_when: false
       check_mode: false
 
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - actual_hostname.stdout | trim == 'cloud-ops-node1'
-        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+        fail_msg: "此 Playbook 仅允许在 cloud-ops-node1 上执行。"
 
-    - name: Verify the dedicated kind cluster is the only local cluster
+    - name: 确认本机仅运行项目专用 kind 集群
       ansible.builtin.command: /usr/local/bin/kind get clusters
       register: kind_clusters
       changed_when: false
       check_mode: false
       failed_when: kind_clusters.rc != 0 or kind_clusters.stdout_lines != ['cloud-ops-lab']
 
-    - name: Read nodes through the project context
+    - name: 通过项目上下文读取节点信息
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o name
       register: project_nodes
       changed_when: false
@@ -39,31 +39,30 @@
       failed_when: project_nodes.rc != 0 or project_nodes.stdout_lines != ['node/cloud-ops-lab-control-plane']
 
   tasks:
-    # Every task in this playbook is read-only. It is safe to run during an
-    # incident before making a recovery change.
-    - name: Read Kubernetes nodes
+    # 此 Playbook 中的任务均为只读，可在故障恢复操作前执行以辅助诊断。
+    - name: 读取 Kubernetes 节点状态
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get nodes -o wide
       register: kubernetes_nodes
       changed_when: false
 
-    - name: Read application Pods
+    - name: 读取应用 Pod 状态
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get pods --namespace cloud-ops -o wide
       register: application_pods
       changed_when: false
 
-    - name: Read application Services
+    - name: 读取应用 Service 状态
       ansible.builtin.command: /usr/local/bin/kubectl --context kind-cloud-ops-lab get services --namespace cloud-ops
       register: application_services
       changed_when: false
 
-    - name: Read recent Kubernetes events
+    - name: 读取近期 Kubernetes 事件
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab get events --all-namespaces
         --sort-by=.lastTimestamp
       register: kubernetes_events
       changed_when: false
 
-    - name: Read recent application logs
+    - name: 读取近期应用日志
       ansible.builtin.command: >-
         /usr/local/bin/kubectl --context kind-cloud-ops-lab logs --namespace cloud-ops
         deployment/cloud-ops-lab --tail=20
@@ -71,17 +70,17 @@
       changed_when: false
       failed_when: false
 
-    - name: Read Docker containers on the node
+    - name: 读取节点上的 Docker 容器状态
       ansible.builtin.command: docker ps --all
       register: docker_containers
       changed_when: false
 
-    - name: Report the application snapshot
+    - name: 展示应用状态快照
       ansible.builtin.debug:
         msg:
-          - "Kubernetes nodes:\n{{ kubernetes_nodes.stdout }}"
-          - "Application Pods:\n{{ application_pods.stdout }}"
-          - "Application Services:\n{{ application_services.stdout }}"
-          - "Recent Kubernetes events:\n{{ kubernetes_events.stdout }}"
-          - "Recent application logs:\n{{ application_logs.stdout | default('unavailable') }}"
-          - "Docker containers:\n{{ docker_containers.stdout }}"
+          - "Kubernetes 节点：\n{{ kubernetes_nodes.stdout }}"
+          - "应用 Pod：\n{{ application_pods.stdout }}"
+          - "应用 Service：\n{{ application_services.stdout }}"
+          - "近期 Kubernetes 事件：\n{{ kubernetes_events.stdout }}"
+          - "近期应用日志：\n{{ application_logs.stdout | default('不可用') }}"
+          - "Docker 容器：\n{{ docker_containers.stdout }}"

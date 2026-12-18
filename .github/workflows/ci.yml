@@ -15,45 +15,44 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Check out the repository
-        # Pin the trusted action commit so a moving tag cannot change CI code.
+      - name: 检出代码
+        # 固定可信 Action 的提交，避免可变标签导致 CI 执行内容变化。
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
 
-      - name: Set up Python
+      - name: 配置 Python 环境
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
 
-      - name: Install application dependencies
+      - name: 安装应用依赖
         run: python -m pip install --upgrade pip && python -m pip install -r app/requirements.txt
 
-      - name: Compile application source
+      - name: 检查应用源码编译
         run: python -m compileall -q app/src
 
-      - name: Test release bundle validation and rollback
+      - name: 测试发布制品校验与回滚逻辑
         run: python -m unittest discover -s scripts/release/tests -v
 
-      - name: Set the release image reference
+      - name: 设置发布镜像引用
         shell: bash
         run: |
-          # Include the CI run and attempt because a rebuild of the same commit
-          # may resolve a different base image or dependency version.
+          # 同一提交重新构建时，基础镜像或依赖版本可能变化；镜像标签须包含 CI 运行编号和尝试次数。
           echo "RELEASE_IMAGE=cloud-ops-lab:sha-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
 
-      - name: Build the Docker image
+      - name: 构建 Docker 镜像
         run: |
           docker build --tag "$RELEASE_IMAGE" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" app
 
-      - name: Start the application container
+      - name: 启动应用容器
         run: |
           docker run --detach --name cloud-ops-lab-ci \
             --publish 127.0.0.1:8000:8000 --env "APP_VERSION=$GITHUB_SHA" "$RELEASE_IMAGE"
 
-      - name: Smoke test application endpoints
+      - name: 验证应用接口（冒烟测试）
         shell: bash
         run: |
           set -euo pipefail
@@ -71,7 +70,7 @@ jobs:
             sleep 2
           done
           if [[ "$health_ready" != true ]]; then
-            echo "The health endpoint did not become ready after 30 attempts." >&2
+            echo "健康检查接口重试 30 次后仍未就绪。" >&2
             exit 1
           fi
           curl --fail --silent --show-error --noproxy '*' --max-time 5 \
@@ -90,17 +89,16 @@ jobs:
           health, root, version = [read_json(path) for path in sys.argv[1:4]]
           commit = sys.argv[4]
           if health != {"status": "ok"}:
-              raise SystemExit(f"Unexpected health response: {health!r}")
+              raise SystemExit(f"健康检查接口响应不符合预期：{health!r}")
           if root.get("service") != "cloud-ops-lab" or root.get("version") != commit:
-              raise SystemExit(f"Unexpected root response: {root!r}")
+              raise SystemExit(f"根接口响应不符合预期：{root!r}")
           if version.get("version") != commit:
-              raise SystemExit(f"Unexpected version response: {version!r}")
+              raise SystemExit(f"版本接口响应不符合预期：{version!r}")
           PY
           test "$(docker exec cloud-ops-lab-ci id -u)" = 10001
 
-      # Only a successful push build produces a deployable artifact. PR builds
-      # still exercise the same build and smoke tests.
-      - name: Package the tested image
+      # 只有推送触发且构建通过的镜像才生成发布制品；PR 仍执行相同的构建与冒烟测试。
+      - name: 打包通过测试的镜像
         if: github.event_name == 'push'
         shell: bash
         run: |
@@ -110,7 +108,7 @@ jobs:
           docker image save --output "$bundle_dir/image.tar" "$RELEASE_IMAGE"
           python scripts/release/release.py package "$bundle_dir"
 
-      - name: Upload the release bundle
+      - name: 上传发布制品
         if: github.event_name == 'push'
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
@@ -121,15 +119,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Show container logs
+      - name: 输出容器日志
         if: always()
         run: |
           if docker container inspect cloud-ops-lab-ci >/dev/null 2>&1; then
             docker logs --tail 100 cloud-ops-lab-ci
           else
-            echo 'The test container was not created.' >&2
+            echo '测试容器尚未创建。' >&2
           fi
 
-      - name: Remove the test container
+      - name: 清理测试容器
         if: always()
         run: docker rm --force cloud-ops-lab-ci 2>/dev/null || true

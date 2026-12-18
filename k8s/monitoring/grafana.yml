@@ -52,8 +52,7 @@ spec:
               value: 'false'
             - name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES
               value: 'false'
-            # The dashboard only uses built-in panels. Skip external plugin
-            # downloads during startup on a resource-constrained lab node.
+            # 仪表盘仅使用内置面板，启动时不下载外部插件，减少实验节点的资源与网络开销。
             - name: GF_PLUGINS_PREINSTALL_DISABLED
               value: 'true'
             - name: GF_LOG_MODE

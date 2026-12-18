@@ -1,5 +1,5 @@
 ---
-- name: Deploy the project FastAPI service on Docker
+- name: 使用 Docker 部署项目 FastAPI 服务
   hosts: managed
   gather_facts: true
   become: true
@@ -12,14 +12,14 @@
     app_dir: /home/ops/.local/share/cloud-ops-lab/app
 
   pre_tasks:
-    - name: Refuse to run outside the new project node
+    - name: 确认仅在项目指定节点上执行
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - ansible_facts['hostname'] == 'cloud-ops-node1'
-        fail_msg: "This Playbook is restricted to cloud-ops-node1. Check the private inventory before continuing."
+        fail_msg: "此 Playbook 仅允许在 cloud-ops-node1 上执行。继续前请检查私有主机清单。"
 
-    - name: Check ownership of a same-named existing container
+    - name: 检查已存在的同名容器是否属于本项目
       ansible.builtin.command:
         argv:
           - docker
@@ -34,53 +34,52 @@
       changed_when: false
       check_mode: false
 
-    - name: Refuse to replace an unrelated container
+    - name: 禁止替换非本项目容器
       ansible.builtin.assert:
         that:
           - existing_app_container.stdout_lines == [] or existing_app_container.stdout_lines == ['cloud-ops-lab:dev']
-        fail_msg: "A same-named container does not use the expected project image. Inspect it before deployment."
+        fail_msg: "同名容器使用的镜像与预期项目镜像不符，请在部署前检查。"
 
   tasks:
-    # The control-node checkout is the single source of application files.
-    - name: Create the application directory
+    # 控制节点上的项目代码是应用文件的唯一来源。
+    - name: 创建应用目录
       ansible.builtin.file:
         path: "{{ app_dir }}/src"
         state: directory
         mode: '0755'
 
-    - name: Sync the application requirements from the project source
+    - name: 从项目源码同步应用依赖清单
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../app/requirements.txt"
         dest: "{{ app_dir }}/requirements.txt"
         mode: '0644'
 
-    - name: Sync the application source from the project source
+    - name: 同步项目应用源码
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../app/src/main.py"
         dest: "{{ app_dir }}/src/main.py"
         mode: '0644'
 
-    - name: Sync the Dockerfile from the project source
+    - name: 同步项目 Dockerfile
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../app/Dockerfile"
         dest: "{{ app_dir }}/Dockerfile"
         mode: '0644'
 
-    - name: Build the project image
+    - name: 构建项目镜像
       ansible.builtin.command: docker build --tag cloud-ops-lab:dev .
       args:
         chdir: "{{ app_dir }}"
       register: docker_build
-      # The Docker build is intentionally repeated so a changed source file
-      # always produces a fresh local image for this lab deployment.
+      # 有意保留重复构建步骤，以便应用源码变更后生成对应的新本地镜像。
       changed_when: true
 
-    - name: Remove a previous project container
+    - name: 移除旧的项目容器
       ansible.builtin.command: docker rm --force cloud-ops-lab
       when: existing_app_container.stdout_lines | length == 1
       changed_when: true
 
-    - name: Start the project container
+    - name: 启动项目容器
       ansible.builtin.command: >-
         docker run --detach --name cloud-ops-lab
         --publish 8000:8000
@@ -89,7 +88,7 @@
       register: container_id
       changed_when: true
 
-    - name: Wait for the project health endpoint
+    - name: 等待项目健康检查接口可用
       ansible.builtin.uri:
         url: http://127.0.0.1:8000/health
         status_code: 200
@@ -100,7 +99,7 @@
       retries: 12
       delay: 2
 
-    - name: Verify the version endpoint
+    - name: 检查版本接口
       ansible.builtin.uri:
         url: http://127.0.0.1:8000/version
         status_code: 200
@@ -108,19 +107,19 @@
         use_proxy: false
       register: version_response
 
-    - name: Verify the application root endpoint
+    - name: 检查应用根路径接口
       ansible.builtin.uri:
         url: http://127.0.0.1:8000/
         status_code: 200
         use_proxy: false
       register: root_response
 
-    - name: Verify the service runs as a non-root user
+    - name: 确认服务以非 root 用户运行
       ansible.builtin.command: docker exec cloud-ops-lab id -u
       register: container_user
       changed_when: false
 
-    - name: Assert the service identity, version and runtime user
+    - name: 校验服务标识、版本和运行用户
       ansible.builtin.assert:
         that:
           - health_response.json.status == 'ok'
@@ -129,9 +128,9 @@
           - root_response.json.version == 'dev'
           - container_user.stdout | trim == '10001'
 
-    - name: Report the deployment result
+    - name: 展示部署结果
       ansible.builtin.debug:
         msg:
-          - "Health: {{ health_response.json }}"
-          - "Version: {{ version_response.json }}"
-          - "Container user: {{ container_user.stdout }}"
+          - "健康状态：{{ health_response.json }}"
+          - "版本：{{ version_response.json }}"
+          - "容器运行用户：{{ container_user.stdout }}"

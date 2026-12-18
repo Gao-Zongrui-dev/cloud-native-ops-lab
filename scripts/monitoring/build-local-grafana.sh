@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Build the local kind fallback from an upstream Grafana release (.deb).
+# 使用 Grafana 上游发布的 .deb 软件包构建适用于本地 kind 的备用镜像。
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 || "$(hostname -s)" != cloud-ops-node1 || "$(uname -m)" != x86_64 ]]; then
-  printf 'Usage on cloud-ops-node1 (amd64): %s /path/to/grafana-13.0.15-amd64.deb [OFFICIAL_ECR_DEBIAN_DIGEST]\n' "$0" >&2
+  printf '用法（在 cloud-ops-node1 amd64 节点上执行）：%s /path/to/grafana-13.0.15-amd64.deb [OFFICIAL_ECR_DEBIAN_DIGEST]\n' "$0" >&2
   exit 2
 fi
 
@@ -16,19 +16,19 @@ context=kind-cloud-ops-lab
 
 kubectl --context "$context" get node cloud-ops-lab-control-plane >/dev/null
 if [[ ! -f "$package" ]]; then
-  printf 'Grafana package not found: %s\n' "$package" >&2
+  printf '未找到 Grafana 软件包：%s\n' "$package" >&2
   exit 1
 fi
 printf '%s  %s\n' "$expected_sha" "$package" | sha256sum -c -
 
-# Build against the local rootful engine used by kind, not an arbitrary
-# Docker context or rootless/remote engine selected in the shell.
+# 使用 kind 依赖的本地 rootful Docker Engine 构建，
+# 而不是当前 shell 中选中的任意 Docker context 或 rootless/远程引擎。
 unset DOCKER_CONTEXT DOCKER_TLS DOCKER_TLS_VERIFY DOCKER_CERT_PATH BUILDX_BUILDER
 export DOCKER_HOST=unix:///var/run/docker.sock
 export KIND_EXPERIMENTAL_PROVIDER=docker
 
-# Fetch only Docker's verified Debian base from ECR. The optional digest
-# reproduces the base used in a prior build instead of resolving a mutable tag.
+# 仅使用 Docker 在 ECR 上发布的已验证 Debian 基础镜像。
+# 可选摘要用于复现既有构建所用镜像，避免再次解析可变标签。
 base_repo=public.ecr.aws/docker/library/debian
 requested_base="${2:-$base_tag}"
 base_digest="$requested_base"
@@ -47,17 +47,17 @@ elif [[ "$requested_base" == sha256:* ]]; then
   base_digest="$base_repo@$requested_base"
 fi
 if [[ ! "$base_digest" =~ ^public\.ecr\.aws/docker/library/debian@sha256:[0-9a-f]{64}$ ]]; then
-  printf 'A pinned digest for the official ECR Debian base is required.\n' >&2
+  printf '官方 ECR Debian 基础镜像必须使用固定摘要。\n' >&2
   exit 1
 fi
 if ! docker image inspect "$base_digest" >/dev/null 2>&1; then
   docker pull --platform linux/amd64 "$base_digest"
 fi
 if [[ "$(docker image inspect "$base_digest" --format '{{.Os}}/{{.Architecture}}')" != linux/amd64 ]]; then
-  printf 'Base image must be linux/amd64.\n' >&2
+  printf '基础镜像平台必须为 linux/amd64。\n' >&2
   exit 1
 fi
-printf 'Pinned Debian base: %s\n' "$base_digest"
+printf '已固定的 Debian 基础镜像：%s\n' "$base_digest"
 
 build_dir="$(mktemp -d)"
 trap 'rm -f -- "$build_dir/Dockerfile" "$build_dir/grafana.deb"; rmdir -- "$build_dir"' EXIT
@@ -66,6 +66,6 @@ cp -- "$package" "$build_dir/grafana.deb"
 docker build --platform linux/amd64 --pull=false \
   --build-arg "BASE_IMAGE=$base_digest" --tag "$image" "$build_dir"
 docker run --rm --network none "$image" -v
-docker image inspect "$image" --format 'Local Grafana image ID: {{.Id}}'
+docker image inspect "$image" --format '本地 Grafana 镜像 ID：{{.Id}}'
 kind load docker-image --name cloud-ops-lab "$image"
-printf 'Loaded local Grafana image: %s\n' "$image"
+printf '本地 Grafana 镜像已导入：%s\n' "$image"

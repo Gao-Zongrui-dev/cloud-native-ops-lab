@@ -1,6 +1,6 @@
 ---
-# Copy to inventory.local.yml on the control node and replace the example IP.
-# Never commit real credentials or private keys.
+# 在控制节点复制为 inventory.local.yml，并替换示例 IP 地址。
+# 禁止将真实凭据或私钥提交至仓库。
 all:
   children:
     managed:

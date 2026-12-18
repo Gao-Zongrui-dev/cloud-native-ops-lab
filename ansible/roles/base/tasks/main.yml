@@ -1,11 +1,11 @@
 ---
-- name: Ensure the chrony package is installed
+- name: 确保安装 chrony 软件包
   ansible.builtin.dnf:
     name: chrony
     state: present
 
-- name: Enable and start the chronyd service
-  # Keep time synchronization enabled without changing the host's time source.
+- name: 启用并启动 chronyd 服务
+  # 启用时间同步，但不修改主机时间源。
   ansible.builtin.service:
     name: chronyd
     enabled: true

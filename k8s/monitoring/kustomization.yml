@@ -2,8 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: cloud-ops-monitoring
 
-# Create the namespace first with namespace.yml. Configuration hashes let
-# changes to the mounted files roll out new Pods without manual restarts.
+# 先使用 namespace.yml 创建命名空间。配置文件内容变化时，通过 ConfigMap 哈希变更触发 Pod 更新，无需手动重启。
 resources:
   - prometheus.yml
   - blackbox-exporter.yml

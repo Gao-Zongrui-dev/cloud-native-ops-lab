@@ -1,5 +1,5 @@
-# Local lab fallback for the exact Envoy release expected by cloud-provider-kind.
-# The controller invokes bash -c and writes /home/envoy/envoy.yaml at startup.
+# 本地实验备用镜像，使用 cloud-provider-kind 所要求的 Envoy 发布版本。
+# 控制器启动时通过 bash -c 执行命令，并写入 /home/envoy/envoy.yaml。
 ARG BASE_IMAGE=public.ecr.aws/docker/library/debian:trixie-slim
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE
@@ -25,9 +25,9 @@ RUN printf '%s  /usr/local/bin/envoy\n' "$RELEASE_SHA256" | sha256sum -c - && \
     /usr/local/bin/envoy --version
 ENV HOME=/home/envoy
 WORKDIR /home/envoy
-# The controller explicitly starts as root; drop to the Envoy user before
-# executing its generated Bash command, like the upstream image entrypoint.
+# 控制器明确以 root 身份启动；与上游镜像入口一致，
+# 在执行控制器生成的 Bash 命令前切换为 Envoy 用户。
 ENTRYPOINT ["/usr/local/bin/cloud-ops-envoy-entrypoint"]
 CMD ["envoy", "--version"]
-# No EXPOSE: the Gateway is reached via the kind bridge. Its admin port must
-# not be published to the VM by the provider's --publish-all option.
+# 不使用 EXPOSE：通过 kind 网桥访问 Gateway，
+# 防止控制器的 --publish-all 参数将管理端口发布到虚拟机。

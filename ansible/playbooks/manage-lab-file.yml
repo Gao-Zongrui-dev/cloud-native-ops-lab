@@ -1,20 +1,20 @@
 ---
-- name: Manage a project-owned file on managed hosts
+- name: 在受控主机管理项目专用文件
   hosts: managed
   gather_facts: true
   become: false
 
   tasks:
-    - name: Ensure the project directory exists in the user's home
+    - name: 确保用户家目录下的项目目录存在
       ansible.builtin.file:
         path: "{{ ansible_facts['user_dir'] }}/.local/share/cloud-ops-lab"
         state: directory
         mode: '0750'
 
-    - name: Keep the project information file in the desired state
+    - name: 将项目说明文件维护在期望状态
       ansible.builtin.copy:
         dest: "{{ ansible_facts['user_dir'] }}/.local/share/cloud-ops-lab/managed.txt"
         content: |
-          Managed by the cloud-ops-project Ansible lab.
-          Host: {{ inventory_hostname }}
+          由 cloud-ops-project Ansible 实验管理。
+          主机：{{ inventory_hostname }}
         mode: '0640'

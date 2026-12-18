@@ -1,25 +1,25 @@
 ---
-- name: Deploy the project host health check
+- name: 部署项目主机巡检脚本
   hosts: managed
   gather_facts: true
   become: false
 
   pre_tasks:
-    - name: Refuse to install outside the project node
+    - name: 确认仅在项目指定节点上安装
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'cloud-ops-node1'
           - ansible_facts['hostname'] == 'cloud-ops-node1'
-        fail_msg: "This Playbook is restricted to cloud-ops-node1."
+        fail_msg: "此 Playbook 仅允许在 cloud-ops-node1 上执行。"
 
   tasks:
-    - name: Ensure project executable directory exists
+    - name: 确保项目可执行文件目录存在
       ansible.builtin.file:
         path: "{{ ansible_facts['user_dir'] }}/.local/share/cloud-ops-lab/bin"
         state: directory
         mode: '0755'
 
-    - name: Install the project health check
+    - name: 安装项目巡检脚本
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../scripts/healthcheck.sh"
         dest: "{{ ansible_facts['user_dir'] }}/.local/share/cloud-ops-lab/bin/cloud-ops-healthcheck"

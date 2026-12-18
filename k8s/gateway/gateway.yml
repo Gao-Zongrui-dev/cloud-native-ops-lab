@@ -12,7 +12,7 @@ spec:
       protocol: HTTP
       port: 80
       hostname: "*.cloud-ops-lab.example"
-      # Only routes in the application's namespace can attach.
+      # 只允许同一命名空间中的路由绑定此 Gateway。
       allowedRoutes:
         namespaces:
           from: Same

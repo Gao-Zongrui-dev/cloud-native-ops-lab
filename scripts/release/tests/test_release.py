@@ -1,4 +1,4 @@
-"""Release checks that run locally or in CI without Docker or Kubernetes."""
+"""发布功能单元测试，可在本机或 CI 中运行，无需 Docker 或 Kubernetes。"""
 
 import hashlib
 import io
@@ -86,7 +86,7 @@ class BundleTests(unittest.TestCase):
         self.write_bundle()
         with self.archive.open("ab") as stream:
             stream.write(b"tampered")
-        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+        with self.assertRaisesRegex(ValueError, "校验和不匹配"):
             self.verify()
 
     def test_wrong_metadata_is_rejected(self):
@@ -101,7 +101,7 @@ class BundleTests(unittest.TestCase):
                 original = self.manifest[key]
                 self.manifest[key] = wrong_value
                 self.write_manifest()
-                with self.assertRaisesRegex(ValueError, "Bundle metadata"):
+                with self.assertRaisesRegex(ValueError, "发布制品元数据"):
                     self.verify()
                 self.manifest[key] = original
 
@@ -109,13 +109,13 @@ class BundleTests(unittest.TestCase):
         self.write_bundle()
         self.manifest["image_id"] = IMAGE_ID
         self.write_manifest()
-        with self.assertRaisesRegex(ValueError, "configuration digest"):
+        with self.assertRaisesRegex(ValueError, "配置摘要"):
             self.verify()
 
     def test_non_object_manifest_is_rejected(self):
         self.write_bundle()
         self.release_manifest.write_text("[]", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "JSON object"):
+        with self.assertRaisesRegex(ValueError, "JSON 对象"):
             self.verify()
 
     def test_archive_label_and_platform_must_match(self):
@@ -129,47 +129,47 @@ class BundleTests(unittest.TestCase):
                 self.config[field] = original
         self.config["config"]["Labels"]["org.opencontainers.image.revision"] = "c" * 40
         self.write_bundle()
-        with self.assertRaisesRegex(ValueError, "revision label"):
+        with self.assertRaisesRegex(ValueError, "提交版本标签"):
             self.verify()
 
     def test_archive_cannot_include_a_different_image(self):
         self.entries.append({"Config": "other.json", "RepoTags": ["cloud-ops-lab:dev"]})
         self.write_bundle()
-        with self.assertRaisesRegex(ValueError, "only the selected release image"):
+        with self.assertRaisesRegex(ValueError, "只能包含选定的发布镜像"):
             self.verify()
 
     def test_unsafe_archive_path_is_rejected_without_extracting(self):
         for name in ("../outside.json", "/outside.json", r"C:\outside.json", "./C:/outside.json"):
             with self.subTest(path=name):
                 self.write_bundle(extra_name=name)
-                with self.assertRaisesRegex(ValueError, "Unsafe archive path"):
+                with self.assertRaisesRegex(ValueError, "归档路径不安全"):
                     self.verify()
         self.assertFalse((self.directory.parent / "outside.json").exists())
 
     def test_archive_configuration_cannot_reference_path_outside_archive(self):
         self.entries[0]["Config"] = "../outside.json"
         self.write_bundle()
-        with self.assertRaisesRegex(ValueError, "Unsafe archive path"):
+        with self.assertRaisesRegex(ValueError, "归档路径不安全"):
             self.verify()
 
     def test_configuration_symlink_is_rejected(self):
         self.write_bundle(link_target="../outside.json")
-        with self.assertRaisesRegex(ValueError, "Unsafe or duplicate archive entry"):
+        with self.assertRaisesRegex(ValueError, "归档条目不安全或重复"):
             self.verify()
 
     def test_duplicate_archive_entry_is_rejected(self):
         self.write_bundle(extra_name="./manifest.json")
-        with self.assertRaisesRegex(ValueError, "Unsafe or duplicate archive entry"):
+        with self.assertRaisesRegex(ValueError, "归档条目不安全或重复"):
             self.verify()
 
     def test_archive_layer_reference_must_stay_in_archive(self):
         self.entries[0]["Layers"] = ["../outside.tar"]
         self.write_bundle()
-        with self.assertRaisesRegex(ValueError, "Unsafe archive path"):
+        with self.assertRaisesRegex(ValueError, "归档路径不安全"):
             self.verify()
         self.entries[0]["Layers"] = ["missing.tar"]
         self.write_bundle()
-        with self.assertRaisesRegex(ValueError, "Missing regular archive member"):
+        with self.assertRaisesRegex(ValueError, "归档缺少指定的普通文件"):
             self.verify()
 
     def test_package_writes_manifest_from_ci_metadata(self):
@@ -195,7 +195,7 @@ class BundleTests(unittest.TestCase):
             "RELEASE_IMAGE": "cloud-ops-lab:dev",
         }
         with patch.dict(os.environ, env), patch.object(release, "inspect_image") as inspect:
-            with self.assertRaisesRegex(ValueError, "CI image reference"):
+            with self.assertRaisesRegex(ValueError, "CI 镜像引用"):
                 release.package(self.directory)
         inspect.assert_not_called()
         self.assertEqual(json.loads(self.release_manifest.read_text(encoding="utf-8")), self.manifest)
@@ -237,7 +237,7 @@ class DeploymentTests(unittest.TestCase):
             return json.dumps({"status": {"id": IMAGE_ID}})
         if args[:3] == ("kind", "load", "image-archive"):
             return "image loaded"
-        self.fail(f"Unexpected external command: {args}")
+        self.fail(f"意外调用了外部命令：{args}")
 
     def test_image_and_version_are_updated_in_one_patch(self):
         self.deployment.side_effect = [self.before, self.before, self.after]
@@ -271,7 +271,7 @@ class DeploymentTests(unittest.TestCase):
         self.run.return_value = json.dumps({
             "images": [{"id": "sha256:" + "c" * 64, "repoTags": [QUALIFIED_IMAGE]}]
         })
-        with self.assertRaisesRegex(ValueError, "different image"):
+        with self.assertRaisesRegex(ValueError, "指向其他镜像"):
             release.deploy(self.directory, self.manifest)
         self.assertFalse(any(entry.args[0] == "patch" for entry in self.kubectl.call_args_list))
 

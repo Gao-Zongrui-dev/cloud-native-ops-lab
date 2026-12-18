@@ -41,6 +41,7 @@ spec:
               drop:
                 - ALL
           resources:
+            # requests 用于调度资源预留；limits 限制单个应用容器的资源用量。
             requests:
               cpu: 50m
               memory: 96Mi

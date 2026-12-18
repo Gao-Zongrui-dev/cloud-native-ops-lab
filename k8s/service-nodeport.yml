@@ -7,6 +7,7 @@ metadata:
     app.kubernetes.io/name: cloud-ops-lab
     app.kubernetes.io/component: edge
 spec:
+  # 独立 NodePort 用于 kind 节点入口验证；不替代应用原有的 ClusterIP Service。
   type: NodePort
   selector:
     app.kubernetes.io/name: cloud-ops-lab
@@ -14,5 +15,6 @@ spec:
     - name: http
       port: 8000
       targetPort: http
+      # kind 节点运行在 Docker 网络中，跨虚拟机访问还需要相应的端口映射或转发。
       nodePort: 30080
       protocol: TCP

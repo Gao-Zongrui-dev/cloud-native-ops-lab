@@ -5,8 +5,11 @@
 *.key
 *.p12
 *.pfx
+*.ppk
 id_rsa*
 id_ed25519*
+id_ecdsa*
+cloud_ops_ansible
 kubeconfig
 *.kubeconfig
 inventory.local.yml
